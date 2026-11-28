@@ -1,0 +1,232 @@
+.as-dash-shell {
+  min-height: 100vh;
+  display: flex;
+  background: var(--bg-secondary);
+}
+
+.as-dash-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(1, 1, 32, 0.55);
+  z-index: 40;
+}
+
+.as-dash-sidebar {
+  width: var(--sidebar-width);
+  background: var(--brand-navy);
+  color: #e2e8f0;
+  display: flex;
+  flex-direction: column;
+  padding: 1.25rem 0.9rem;
+  position: fixed;
+  inset-block: 0;
+  left: 0;
+  z-index: 50;
+  transform: translateX(-100%);
+  transition: transform var(--duration-base) var(--ease-standard);
+}
+
+.as-dash-sidebar.open {
+  transform: translateX(0);
+}
+
+.as-dash-brand-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 1rem;
+}
+
+.as-dash-brand-link {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.25rem 0.4rem;
+}
+
+.as-dash-close-btn {
+  background: transparent;
+  border: none;
+  color: #ffffff;
+  cursor: pointer;
+  display: inline-flex;
+}
+
+.as-dash-portal-tag {
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--brand-lime);
+  padding: 0 0.6rem 0.75rem;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+  margin-bottom: 0.75rem;
+}
+
+.as-dash-nav {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  flex: 1;
+  overflow-y: auto;
+  scrollbar-width: none;
+}
+
+.as-dash-nav::-webkit-scrollbar {
+  display: none;
+}
+
+.as-dash-link {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  padding: 0.54rem 0.75rem;
+  border-radius: 8px;
+  font-size: 0.87rem;
+  font-weight: 500;
+  color: #cbd5e1;
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  text-align: left;
+  transition: background-color var(--duration-fast), color var(--duration-fast);
+}
+
+.as-dash-link:hover {
+  background: rgba(255, 255, 255, 0.08);
+  color: #ffffff;
+}
+
+.as-dash-link.active {
+  background: var(--brand-lime);
+  color: #ffffff;
+  font-weight: 700;
+  box-shadow: 0 4px 12px rgba(137, 198, 1, 0.3);
+}
+
+.as-dash-link.danger {
+  color: #fca5a5;
+}
+
+.as-dash-sidebar-footer {
+  padding-top: 0.75rem;
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.as-dash-main {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.as-dash-header {
+  height: var(--header-height);
+  background: #ffffff;
+  border-bottom: 1px solid var(--border-neutral);
+  padding-inline: 1.25rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  position: sticky;
+  top: 0;
+  z-index: 30;
+}
+
+.as-dash-header-left {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.as-dash-menu-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 8px;
+  border: 1px solid var(--border-neutral);
+  background: #ffffff;
+  color: var(--brand-navy);
+  cursor: pointer;
+}
+
+.as-dash-header-role {
+  font-family: var(--font-heading);
+  font-weight: 700;
+  font-size: 1rem;
+  color: var(--brand-navy);
+}
+
+.as-dash-header-right {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+}
+
+.as-dash-user-chip {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.as-dash-user-avatar {
+  width: 34px;
+  height: 34px;
+  border-radius: 8px;
+  background: var(--brand-navy);
+  color: var(--brand-lime);
+  display: grid;
+  place-items: center;
+  font-weight: 800;
+  font-size: 0.88rem;
+}
+
+.as-dash-user-meta {
+  display: none;
+  flex-direction: column;
+}
+
+.as-dash-user-meta strong {
+  font-size: 0.85rem;
+  color: var(--brand-navy);
+}
+
+.as-dash-user-meta span {
+  font-size: 0.75rem;
+  color: var(--text-secondary);
+}
+
+.as-dash-content {
+  padding: 1.5rem 1.25rem 2.5rem;
+  max-width: 1280px;
+  width: 100%;
+}
+
+@media (min-width: 640px) {
+  .as-dash-user-meta {
+    display: flex;
+  }
+}
+
+@media (min-width: 1024px) {
+  .as-dash-sidebar {
+    position: sticky;
+    top: 0;
+    height: 100vh;
+    transform: none;
+    flex-shrink: 0;
+  }
+  .as-dash-backdrop,
+  .as-dash-close-btn,
+  .as-dash-menu-btn {
+    display: none;
+  }
+  .as-dash-content {
+    padding: 1.75rem 2rem 3rem;
+  }
+}

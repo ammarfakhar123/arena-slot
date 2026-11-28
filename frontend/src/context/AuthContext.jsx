@@ -1,0 +1,98 @@
+import { createContext, useContext, useEffect, useState } from 'react';
+import { authApi } from '../services/arenaApi';
+
+const AuthContext = createContext(null);
+
+export function AuthProvider({ children }) {
+  const [user, setUser] = useState(() => {
+    try {
+      const saved = localStorage.getItem('arenaslot_user');
+      return saved ? JSON.parse(saved) : null;
+    } catch {
+      return null;
+    }
+  });
+  const [loading, setLoading] = useState(() => Boolean(localStorage.getItem('arenaslot_access')));
+
+  useEffect(() => {
+    const token = localStorage.getItem('arenaslot_access');
+    if (!token) {
+      setLoading(false);
+      return;
+    }
+    authApi
+      .getMe()
+      .then((freshUser) => {
+        setUser(freshUser);
+        localStorage.setItem('arenaslot_user', JSON.stringify(freshUser));
+      })
+      .catch(() => {
+        localStorage.removeItem('arenaslot_access');
+        localStorage.removeItem('arenaslot_refresh');
+        localStorage.removeItem('arenaslot_user');
+        setUser(null);
+      })
+      .finally(() => setLoading(false));
+  }, []);
+
+  const persistSession = (data) => {
+    localStorage.setItem('arenaslot_access', data.access);
+    localStorage.setItem('arenaslot_refresh', data.refresh);
+    localStorage.setItem('arenaslot_user', JSON.stringify(data.user));
+    setUser(data.user);
+    return data.user;
+  };
+
+  const login = async (credentials) => {
+    const data = await authApi.login(credentials);
+    return persistSession(data);
+  };
+
+  const register = async (payload) => {
+    const data = await authApi.register(payload);
+    return persistSession(data);
+  };
+
+  const logout = async () => {
+    const refresh = localStorage.getItem('arenaslot_refresh');
+    try {
+      if (refresh) await authApi.logout(refresh);
+    } catch {
+      // Clear local session regardless of network outcome
+    } finally {
+      localStorage.removeItem('arenaslot_access');
+      localStorage.removeItem('arenaslot_refresh');
+      localStorage.removeItem('arenaslot_user');
+      setUser(null);
+    }
+  };
+
+  const updateProfile = async (payload) => {
+    const updated = await authApi.updateMe(payload);
+    localStorage.setItem('arenaslot_user', JSON.stringify(updated));
+    setUser(updated);
+    return updated;
+  };
+
+  return (
+    <AuthContext.Provider
+      value={{
+        user,
+        loading,
+        isAuthenticated: Boolean(user),
+        login,
+        register,
+        logout,
+        updateProfile,
+      }}
+    >
+      {children}
+    </AuthContext.Provider>
+  );
+}
+
+export function useAuth() {
+  const ctx = useContext(AuthContext);
+  if (!ctx) throw new Error('useAuth must be used inside AuthProvider');
+  return ctx;
+}

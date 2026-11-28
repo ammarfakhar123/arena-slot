@@ -1,0 +1,224 @@
+import { Suspense, lazy, useEffect, useState } from 'react';
+import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { AuthProvider } from './context/AuthContext';
+import { ToastProvider } from './context/ToastContext';
+import PublicLayout from './layouts/PublicLayout';
+import ProtectedRoute from './components/common/ProtectedRoute';
+import SportsPreloader from './components/ui/SportsPreloader';
+import FloatingChatWidget from './components/chat/FloatingChatWidget';
+
+// Public & Auth Pages
+import HomePage from './pages/public/HomePage';
+import GroundsSearchPage from './pages/public/GroundsSearchPage';
+import GroundDetailsPage from './pages/public/GroundDetailsPage';
+import SportsPage from './pages/public/SportsPage';
+import DealsPage from './pages/public/DealsPage';
+import LoginPage from './pages/auth/LoginPage';
+import RegisterPage from './pages/auth/RegisterPage';
+
+// Lazy-loaded authenticated modules
+const CheckoutPage = lazy(() => import('./pages/player/CheckoutPage'));
+const PaymentResultPage = lazy(() => import('./pages/player/PaymentResultPage'));
+const MyBookingsPage = lazy(() => import('./pages/player/MyBookingsPage'));
+const FollowedGroundsPage = lazy(() => import('./pages/player/FollowedGroundsPage'));
+const PlayerProfilePage = lazy(() => import('./pages/player/PlayerProfilePage'));
+const PlayerMessagesPage = lazy(() => import('./pages/player/PlayerMessagesPage'));
+
+const OwnerPortalLayout = lazy(() => import('./pages/owner/OwnerPortalLayout'));
+const OwnerDashboardPage = lazy(() => import('./pages/owner/OwnerDashboardPage'));
+const OwnerGroundsPage = lazy(() => import('./pages/owner/OwnerGroundsPage'));
+const OwnerPricingPage = lazy(() => import('./pages/owner/OwnerPricingPage'));
+const OwnerHostsPage = lazy(() => import('./pages/owner/OwnerHostsPage'));
+const OwnerSupportPage = lazy(() => import('./pages/owner/OwnerSupportPage'));
+const OwnerMessagesPage = lazy(() => import('./pages/owner/OwnerMessagesPage'));
+const OwnerSlotsPage = lazy(() =>
+  import('./pages/owner/OwnerSubPages').then((m) => ({ default: m.OwnerSlotsPage }))
+);
+const OwnerBookingsPage = lazy(() =>
+  import('./pages/owner/OwnerSubPages').then((m) => ({ default: m.OwnerBookingsPage }))
+);
+const OwnerDealsPage = lazy(() =>
+  import('./pages/owner/OwnerSubPages').then((m) => ({ default: m.OwnerDealsPage }))
+);
+const OwnerEarningsPage = lazy(() =>
+  import('./pages/owner/OwnerSubPages').then((m) => ({ default: m.OwnerEarningsPage }))
+);
+const OwnerSubscriptionsPage = lazy(() =>
+  import('./pages/owner/OwnerSubPages').then((m) => ({ default: m.OwnerSubscriptionsPage }))
+);
+const OwnerAnalyticsPage = lazy(() =>
+  import('./pages/owner/OwnerSubPages').then((m) => ({ default: m.OwnerAnalyticsPage }))
+);
+
+const HostPortalLayout = lazy(() => import('./pages/host/HostPortalLayout'));
+const HostDashboardPage = lazy(() => import('./pages/host/HostDashboardPage'));
+const HostAssignedGroundsPage = lazy(() =>
+  import('./pages/host/HostSubPages').then((m) => ({ default: m.HostAssignedGroundsPage }))
+);
+const HostSlotsPage = lazy(() =>
+  import('./pages/host/HostSubPages').then((m) => ({ default: m.HostSlotsPage }))
+);
+const HostBookingsPage = lazy(() =>
+  import('./pages/host/HostSubPages').then((m) => ({ default: m.HostBookingsPage }))
+);
+const HostDealsPage = lazy(() =>
+  import('./pages/host/HostSubPages').then((m) => ({ default: m.HostDealsPage }))
+);
+const HostReportsPage = lazy(() =>
+  import('./pages/host/HostSubPages').then((m) => ({ default: m.HostReportsPage }))
+);
+const HostSubscriptionsPage = lazy(() =>
+  import('./pages/host/HostSubPages').then((m) => ({ default: m.HostSubscriptionsPage }))
+);
+
+const queryClient = new QueryClient({
+  defaultOptions: {
+    queries: {
+      staleTime: 30_000,
+      retry: 1,
+      refetchOnWindowFocus: false,
+    },
+  },
+});
+
+function PageLoader() {
+  return <SportsPreloader label="Loading..." />;
+}
+
+export default function App() {
+  const [booting, setBooting] = useState(true);
+
+  useEffect(() => {
+    const timer = setTimeout(() => setBooting(false), 700);
+    return () => clearTimeout(timer);
+  }, []);
+
+  return (
+    <QueryClientProvider client={queryClient}>
+      <ToastProvider>
+        <AuthProvider>
+          <BrowserRouter>
+            {booting && <SportsPreloader label="Warming Up the Pitch..." />}
+            <Suspense fallback={<PageLoader />}>
+              <Routes>
+                {/* Public Marketplace & Player Routes */}
+                <Route element={<PublicLayout />}>
+                  <Route path="/" element={<HomePage />} />
+                  <Route path="/grounds" element={<GroundsSearchPage />} />
+                  <Route path="/grounds/:id" element={<GroundDetailsPage />} />
+                  <Route path="/sports" element={<SportsPage />} />
+                  <Route
+                    path="/deals"
+                    element={
+                      <ProtectedRoute>
+                        <DealsPage />
+                      </ProtectedRoute>
+                    }
+                  />
+                  <Route path="/login" element={<LoginPage />} />
+                  <Route path="/register" element={<RegisterPage />} />
+
+                  <Route
+                    path="/checkout/:bookingId"
+                    element={
+                      <ProtectedRoute allowedRoles={['player']}>
+                        <CheckoutPage />
+                      </ProtectedRoute>
+                    }
+                  />
+                  <Route
+                    path="/payment/result/:transactionId"
+                    element={
+                      <ProtectedRoute allowedRoles={['player']}>
+                        <PaymentResultPage />
+                      </ProtectedRoute>
+                    }
+                  />
+                  <Route
+                    path="/player/bookings"
+                    element={
+                      <ProtectedRoute allowedRoles={['player']}>
+                        <MyBookingsPage />
+                      </ProtectedRoute>
+                    }
+                  />
+                  <Route
+                    path="/player/followed"
+                    element={
+                      <ProtectedRoute allowedRoles={['player']}>
+                        <FollowedGroundsPage />
+                      </ProtectedRoute>
+                    }
+                  />
+                  <Route
+                    path="/player/profile"
+                    element={
+                      <ProtectedRoute allowedRoles={['player']}>
+                        <PlayerProfilePage />
+                      </ProtectedRoute>
+                    }
+                  />
+                  <Route
+                    path="/player/messages"
+                    element={
+                      <ProtectedRoute allowedRoles={['player']}>
+                        <PlayerMessagesPage />
+                      </ProtectedRoute>
+                    }
+                  />
+                </Route>
+
+                {/* Ground Owner Portal */}
+                <Route
+                  path="/owner"
+                  element={
+                    <ProtectedRoute allowedRoles={['ground_owner']}>
+                      <OwnerPortalLayout />
+                    </ProtectedRoute>
+                  }
+                >
+                  <Route index element={<Navigate to="/owner/dashboard" replace />} />
+                  <Route path="dashboard" element={<OwnerDashboardPage />} />
+                  <Route path="grounds" element={<OwnerGroundsPage />} />
+                  <Route path="slots" element={<OwnerSlotsPage />} />
+                  <Route path="bookings" element={<OwnerBookingsPage />} />
+                  <Route path="pricing" element={<OwnerPricingPage />} />
+                  <Route path="hosts" element={<OwnerHostsPage />} />
+                  <Route path="deals" element={<OwnerDealsPage />} />
+                  <Route path="earnings" element={<OwnerEarningsPage />} />
+                  <Route path="subscriptions" element={<OwnerSubscriptionsPage />} />
+                  <Route path="analytics" element={<OwnerAnalyticsPage />} />
+                  <Route path="messages" element={<OwnerMessagesPage />} />
+                  <Route path="support" element={<OwnerSupportPage />} />
+                </Route>
+
+                {/* Host Portal */}
+                <Route
+                  path="/host"
+                  element={
+                    <ProtectedRoute allowedRoles={['host']}>
+                      <HostPortalLayout />
+                    </ProtectedRoute>
+                  }
+                >
+                  <Route index element={<Navigate to="/host/dashboard" replace />} />
+                  <Route path="dashboard" element={<HostDashboardPage />} />
+                  <Route path="grounds" element={<HostAssignedGroundsPage />} />
+                  <Route path="slots" element={<HostSlotsPage />} />
+                  <Route path="bookings" element={<HostBookingsPage />} />
+                  <Route path="deals" element={<HostDealsPage />} />
+                  <Route path="reports" element={<HostReportsPage />} />
+                  <Route path="subscriptions" element={<HostSubscriptionsPage />} />
+                </Route>
+
+                <Route path="*" element={<Navigate to="/" replace />} />
+              </Routes>
+            </Suspense>
+            <FloatingChatWidget />
+          </BrowserRouter>
+        </AuthProvider>
+      </ToastProvider>
+    </QueryClientProvider>
+  );
+}
