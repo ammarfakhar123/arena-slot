@@ -3,35 +3,6 @@ from django.db import models
 from apps.grounds.models import Ground
 
 
-class Post(models.Model):
-    class PostType(models.TextChoices):
-        DEAL = "deal", "Deal"
-        UPDATE = "update", "Ground Update"
-
-    ground = models.ForeignKey(Ground, on_delete=models.CASCADE, related_name="posts")
-    author = models.ForeignKey(
-        settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="posts"
-    )
-    post_type = models.CharField(
-        max_length=20, choices=PostType.choices, default=PostType.UPDATE
-    )
-    title = models.CharField(max_length=180)
-    content = models.TextField()
-    promo_badge = models.CharField(max_length=60, blank=True)
-    valid_until = models.DateField(null=True, blank=True)
-    is_published = models.BooleanField(default=True, db_index=True)
-    is_seed_data = models.BooleanField(default=False)
-    created_at = models.DateTimeField(auto_now_add=True)
-    updated_at = models.DateTimeField(auto_now=True)
-
-    class Meta:
-        db_table = "posts"
-        ordering = ["-created_at"]
-
-    def __str__(self):
-        return f"[{self.post_type}] {self.title} ({self.ground.name})"
-
-
 class FeedPost(models.Model):
     class PostFormat(models.TextChoices):
         TEXT = "text", "Text Post"
@@ -96,26 +67,3 @@ class FeedPollVote(models.Model):
     class Meta:
         db_table = "feed_poll_votes"
         unique_together = ("post", "user")
-
-
-class UserNotification(models.Model):
-    recipient = models.ForeignKey(
-        settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="notifications"
-    )
-    actor = models.ForeignKey(
-        settings.AUTH_USER_MODEL,
-        on_delete=models.SET_NULL,
-        null=True,
-        blank=True,
-        related_name="sent_notifications",
-    )
-    notif_type = models.CharField(max_length=32, default="feed_post")
-    title = models.CharField(max_length=160)
-    message = models.CharField(max_length=320)
-    link = models.CharField(max_length=255, blank=True, default="/deals")
-    is_read = models.BooleanField(default=False, db_index=True)
-    created_at = models.DateTimeField(auto_now_add=True)
-
-    class Meta:
-        db_table = "user_notifications"
-        ordering = ["-created_at"]

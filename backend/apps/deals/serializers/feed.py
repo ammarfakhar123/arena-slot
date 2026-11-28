@@ -1,34 +1,5 @@
 from rest_framework import serializers
-from .models import FeedPollVote, FeedPost, FeedReaction, Post, UserNotification
-
-
-class PostSerializer(serializers.ModelSerializer):
-    ground_name = serializers.CharField(source="ground.name", read_only=True)
-    ground_city = serializers.CharField(source="ground.city", read_only=True)
-    ground_area = serializers.CharField(source="ground.area", read_only=True)
-    author_name = serializers.CharField(source="author.name", read_only=True)
-
-    class Meta:
-        model = Post
-        fields = [
-            "id",
-            "ground",
-            "ground_name",
-            "ground_city",
-            "ground_area",
-            "author",
-            "author_name",
-            "post_type",
-            "title",
-            "content",
-            "promo_badge",
-            "valid_until",
-            "is_published",
-            "is_seed_data",
-            "created_at",
-            "updated_at",
-        ]
-        read_only_fields = ["id", "author", "is_seed_data", "created_at", "updated_at"]
+from ..models import FeedPost
 
 
 class FeedPostSerializer(serializers.ModelSerializer):
@@ -138,21 +109,3 @@ class FeedPostSerializer(serializers.ModelSerializer):
             if not caption:
                 raise serializers.ValidationError({"caption": "Write something to post."})
         return attrs
-
-
-class UserNotificationSerializer(serializers.ModelSerializer):
-    actor_name = serializers.CharField(source="actor.name", read_only=True, default="")
-
-    class Meta:
-        model = UserNotification
-        fields = [
-            "id",
-            "actor",
-            "actor_name",
-            "notif_type",
-            "title",
-            "message",
-            "link",
-            "is_read",
-            "created_at",
-        ]
