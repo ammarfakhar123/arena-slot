@@ -13,3 +13,7 @@ scikit-learn>=1.5
 statsmodels>=0.14
 pytest>=8.2
 pytest-django>=4.8
+gunicorn>=22.0
+whitenoise>=6.6
+dj-database-url>=2.2
+psycopg2-binary>=2.9
