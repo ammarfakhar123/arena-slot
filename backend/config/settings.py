@@ -178,7 +178,12 @@ ARENASLOT_CONFIG = {
     "CANCELLATION_HOURS_BEFORE_SLOT": int(os.getenv("ARENASLOT_CANCELLATION_HOURS", "6")),
     "PLATFORM_COMMISSION_RATE": Decimal(os.getenv("ARENASLOT_PLATFORM_COMMISSION_RATE", "0.10")),
     "SLOT_RESERVATION_MINUTES": int(os.getenv("ARENASLOT_SLOT_RESERVATION_MINUTES", "15")),
-    "SUBSCRIPTION_PLANS_PKR": [Decimal("800.00"), Decimal("1200.00"), Decimal("1500.00")],
+    "SUBSCRIPTION_PLANS_PKR": [
+        Decimal("1200.00"),
+        Decimal("2250.00"),
+        Decimal("5000.00"),
+        Decimal("12000.00"),
+    ],
     "EASYPAISA_MODE": os.getenv("EASYPAISA_MODE", "sandbox_adapter"),
     "EASYPAISA_STORE_ID": os.getenv("EASYPAISA_STORE_ID", ""),
     "EASYPAISA_HASH_KEY": os.getenv("EASYPAISA_HASH_KEY", ""),

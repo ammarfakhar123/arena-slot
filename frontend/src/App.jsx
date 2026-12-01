@@ -5,6 +5,7 @@ import { AuthProvider } from './context/AuthContext';
 import { ToastProvider } from './context/ToastContext';
 import PublicLayout from './layouts/PublicLayout';
 import ProtectedRoute from './components/common/ProtectedRoute';
+import RouteErrorBoundary from './components/common/RouteErrorBoundary';
 import SportsPreloader from './components/ui/SportsPreloader';
 import FloatingChatWidget from './components/chat/FloatingChatWidget';
 
@@ -26,6 +27,7 @@ const PlayerProfilePage = lazy(() => import('./pages/player/PlayerProfilePage'))
 const PlayerMessagesPage = lazy(() => import('./pages/player/PlayerMessagesPage'));
 
 const OwnerPortalLayout = lazy(() => import('./pages/owner/OwnerPortalLayout'));
+const OwnerOnboardingPage = lazy(() => import('./pages/owner/OwnerOnboardingPage'));
 const OwnerDashboardPage = lazy(() => import('./pages/owner/OwnerDashboardPage'));
 const OwnerGroundsPage = lazy(() => import('./pages/owner/OwnerGroundsPage'));
 const OwnerPricingPage = lazy(() => import('./pages/owner/OwnerPricingPage'));
@@ -72,6 +74,14 @@ const HostSubscriptionsPage = lazy(() =>
   import('./pages/host/HostSubPages').then((m) => ({ default: m.HostSubscriptionsPage }))
 );
 
+const AdminPortalLayout = lazy(() => import('./pages/admin/AdminPortalLayout'));
+const AdminDashboardPage = lazy(() => import('./pages/admin/AdminDashboardPage'));
+const AdminFeedPage = lazy(() => import('./pages/admin/AdminFeedPage'));
+const AdminUsersPage = lazy(() => import('./pages/admin/AdminUsersPage'));
+const AdminGroundsPage = lazy(() => import('./pages/admin/AdminGroundsPage'));
+const AdminBookingsPage = lazy(() => import('./pages/admin/AdminBookingsPage'));
+const AdminSupportPage = lazy(() => import('./pages/admin/AdminSupportPage'));
+
 const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
@@ -100,7 +110,8 @@ export default function App() {
         <AuthProvider>
           <BrowserRouter>
             {booting && <SportsPreloader label="Warming Up the Pitch..." />}
-            <Suspense fallback={<PageLoader />}>
+            <RouteErrorBoundary>
+              <Suspense fallback={<PageLoader />}>
               <Routes>
                 {/* Public Marketplace & Player Routes */}
                 <Route element={<PublicLayout />}>
@@ -152,10 +163,26 @@ export default function App() {
                     }
                   />
                   <Route
+                    path="/profile"
+                    element={
+                      <ProtectedRoute>
+                        <PlayerProfilePage />
+                      </ProtectedRoute>
+                    }
+                  />
+                  <Route
                     path="/player/profile"
                     element={
                       <ProtectedRoute allowedRoles={['player']}>
                         <PlayerProfilePage />
+                      </ProtectedRoute>
+                    }
+                  />
+                  <Route
+                    path="/messages"
+                    element={
+                      <ProtectedRoute>
+                        <PlayerMessagesPage />
                       </ProtectedRoute>
                     }
                   />
@@ -179,6 +206,7 @@ export default function App() {
                   }
                 >
                   <Route index element={<Navigate to="/owner/dashboard" replace />} />
+                  <Route path="onboarding" element={<OwnerOnboardingPage />} />
                   <Route path="dashboard" element={<OwnerDashboardPage />} />
                   <Route path="grounds" element={<OwnerGroundsPage />} />
                   <Route path="slots" element={<OwnerSlotsPage />} />
@@ -212,9 +240,28 @@ export default function App() {
                   <Route path="subscriptions" element={<HostSubscriptionsPage />} />
                 </Route>
 
+                {/* Admin Portal */}
+                <Route
+                  path="/admin"
+                  element={
+                    <ProtectedRoute allowedRoles={['admin']}>
+                      <AdminPortalLayout />
+                    </ProtectedRoute>
+                  }
+                >
+                  <Route index element={<Navigate to="/admin/dashboard" replace />} />
+                  <Route path="dashboard" element={<AdminDashboardPage />} />
+                  <Route path="feed" element={<AdminFeedPage />} />
+                  <Route path="users" element={<AdminUsersPage />} />
+                  <Route path="grounds" element={<AdminGroundsPage />} />
+                  <Route path="bookings" element={<AdminBookingsPage />} />
+                  <Route path="support" element={<AdminSupportPage />} />
+                </Route>
+
                 <Route path="*" element={<Navigate to="/" replace />} />
               </Routes>
-            </Suspense>
+              </Suspense>
+            </RouteErrorBoundary>
             <FloatingChatWidget />
           </BrowserRouter>
         </AuthProvider>

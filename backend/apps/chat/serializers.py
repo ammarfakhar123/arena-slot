@@ -1,5 +1,5 @@
 from rest_framework import serializers
-from .models import ChatMessage, ChatThread, DiscountCoupon
+from .models import ChatMessage, ChatThread, CommunityGroup, DiscountCoupon, GroupMessage
 
 
 class ChatMessageSerializer(serializers.ModelSerializer):
@@ -13,8 +13,8 @@ class ChatMessageSerializer(serializers.ModelSerializer):
 
 
 class ChatThreadSerializer(serializers.ModelSerializer):
-    ground_name = serializers.CharField(source="ground.name", read_only=True)
-    ground_city = serializers.CharField(source="ground.city", read_only=True)
+    ground_name = serializers.CharField(source="ground.name", read_only=True, default="")
+    ground_city = serializers.CharField(source="ground.city", read_only=True, default="")
     player_name = serializers.CharField(source="player.name", read_only=True)
     owner_name = serializers.CharField(source="owner.name", read_only=True)
     last_message = serializers.SerializerMethodField()
@@ -61,3 +61,43 @@ class IssueCouponSerializer(serializers.Serializer):
         if attrs["discount_type"] == DiscountCoupon.DiscountType.PERCENT and attrs["discount_value"] > 90:
             raise serializers.ValidationError("Percentage discount cannot exceed 90%.")
         return attrs
+
+
+class GroupMessageSerializer(serializers.ModelSerializer):
+    sender_name = serializers.CharField(source="sender.name", read_only=True)
+    sender_role = serializers.CharField(source="sender.role", read_only=True)
+
+    class Meta:
+        model = GroupMessage
+        fields = ["id", "group", "sender", "sender_name", "sender_role", "text", "created_at"]
+        read_only_fields = ["id", "group", "sender", "sender_name", "sender_role", "created_at"]
+
+
+class CommunityGroupSerializer(serializers.ModelSerializer):
+    creator_name = serializers.CharField(source="creator.name", read_only=True)
+    members_count = serializers.SerializerMethodField()
+    is_member = serializers.SerializerMethodField()
+
+    class Meta:
+        model = CommunityGroup
+        fields = [
+            "id",
+            "name",
+            "description",
+            "sport",
+            "creator",
+            "creator_name",
+            "members_count",
+            "is_member",
+            "created_at",
+        ]
+        read_only_fields = ["id", "creator", "creator_name", "created_at"]
+
+    def get_members_count(self, obj):
+        return obj.members.count()
+
+    def get_is_member(self, obj):
+        request = self.context.get("request")
+        if not request or not request.user.is_authenticated:
+            return False
+        return obj.members.filter(id=request.user.id).exists()

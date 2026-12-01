@@ -13,6 +13,15 @@ export const dealsApi = {
     apiClient.post(`/deals/feed/${id}/react/`, { reaction_type: reactionType }).then((r) => r.data),
   voteFeedPoll: (id, optionIndex) =>
     apiClient.post(`/deals/feed/${id}/vote/`, { option_index: optionIndex }).then((r) => r.data),
+  commentFeedPost: (id, text) =>
+    apiClient.post(`/deals/feed/${id}/comment/`, { text }).then((r) => r.data),
+  shareFeedPost: (id, caption = '') =>
+    apiClient.post(`/deals/feed/${id}/share/`, { caption }).then((r) => r.data),
+  listStories: () => apiClient.get('/deals/stories/').then((r) => r.data),
+  createStory: (payload) => apiClient.post('/deals/stories/', payload).then((r) => r.data),
+  deleteStory: (id) => apiClient.delete(`/deals/stories/${id}/`),
+  viewStory: (id) => apiClient.post(`/deals/stories/${id}/view/`).then((r) => r.data),
+  likeStory: (id) => apiClient.post(`/deals/stories/${id}/like/`).then((r) => r.data),
   listNotifications: () => apiClient.get('/deals/notifications/').then((r) => r.data),
   markNotificationsRead: (notificationId = null) =>
     apiClient
@@ -28,4 +37,12 @@ export const chatApi = {
     apiClient.post(`/chat/threads/${threadId}/messages/`, { message }).then((r) => r.data),
   issueCoupon: (threadId, payload) =>
     apiClient.post(`/chat/threads/${threadId}/issue-coupon/`, payload).then((r) => r.data),
+  searchPeople: (search = '') =>
+    apiClient.get('/chat/people/', { params: { search } }).then((r) => r.data),
+  listGroups: () => apiClient.get('/chat/groups/').then((r) => r.data),
+  createGroup: (payload) => apiClient.post('/chat/groups/', payload).then((r) => r.data),
+  toggleJoinGroup: (groupId) => apiClient.post(`/chat/groups/${groupId}/join/`).then((r) => r.data),
+  listGroupMessages: (groupId) => apiClient.get(`/chat/groups/${groupId}/messages/`).then((r) => r.data),
+  sendGroupMessage: (groupId, text) =>
+    apiClient.post(`/chat/groups/${groupId}/messages/`, { text }).then((r) => r.data),
 };

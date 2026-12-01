@@ -24,7 +24,7 @@ const OWNER_NAV = [
   { to: '/owner/deals', label: 'Deals & Updates', icon: Tag },
   { to: '/owner/earnings', label: 'Earnings', icon: Wallet },
   { to: '/owner/subscriptions', label: 'Subscriptions', icon: CreditCard },
-  { to: '/owner/analytics', label: 'Analytics & Forecast', icon: TrendingUp },
+  { to: '/owner/analytics', label: 'Analytics', icon: TrendingUp },
   { to: '/owner/support', label: 'Support', icon: LifeBuoy },
 ];
 

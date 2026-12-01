@@ -46,7 +46,10 @@ export default function RegisterPage() {
     try {
       const user = await registerUser(values);
       pushToast('Account created successfully!', 'success');
-      navigate(getDashboardRouteForRole(user.role), { replace: true });
+      navigate(
+        user.role === 'ground_owner' ? '/owner/onboarding' : getDashboardRouteForRole(user.role),
+        { replace: true }
+      );
     } catch (err) {
       setServerError(extractErrorMessage(err, 'Registration failed. Please verify your details.'));
     }

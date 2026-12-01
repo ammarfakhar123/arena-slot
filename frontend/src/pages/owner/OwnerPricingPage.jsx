@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { ShieldAlert, Sparkles } from 'lucide-react';
+import { ShieldAlert, TrendingUp } from 'lucide-react';
 import { pricingApi } from '../../services/arenaApi';
 import { useToast } from '../../context/ToastContext';
 import { extractErrorMessage, formatPKR } from '../../utils/format';
@@ -101,7 +101,7 @@ export default function OwnerPricingPage() {
                     />
                     <button
                       type="button"
-                      className="btn btn-outline btn-sm"
+                      className="btn btn-primary btn-sm"
                       onClick={() =>
                         updateBaseMutation.mutate({
                           groundId: item.ground_id,
@@ -112,30 +112,8 @@ export default function OwnerPricingPage() {
                     >
                       Save Base Price
                     </button>
-                    <button
-                      type="button"
-                      className="btn btn-primary btn-sm"
-                      onClick={() =>
-                        suggestMutation.mutate({
-                          groundId: item.ground_id,
-                          sportId: item.sport_id,
-                        })
-                      }
-                    >
-                      <Sparkles size={14} /> Request AI Suggestion
-                    </button>
                   </div>
                 </div>
-
-                {sugg && (
-                  <div style={{ padding: '0.75rem 0.9rem', borderRadius: '8px', background: 'var(--bg-secondary)', border: '1px solid var(--border-neutral)', fontSize: '0.84rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.5rem' }}>
-                    <div>
-                      <strong>AI Suggested Price: {formatPKR(sugg.suggested_price)}</strong>
-                      <div style={{ color: 'var(--text-secondary)' }}>{sugg.reason}</div>
-                    </div>
-                    <StatusBadge status={sugg.admin_decision} />
-                  </div>
-                )}
               </div>
             );
           })}

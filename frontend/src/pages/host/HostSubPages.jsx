@@ -168,11 +168,6 @@ export function HostDealsPage() {
 
 export function HostReportsPage() {
   const { data: grounds = [], isLoading } = useAssignedGrounds();
-  const { data: forecast } = useQuery({
-    queryKey: ['host-forecast', 'all'],
-    queryFn: () => forecastingApi.getForecast({ days: 7 }),
-    enabled: grounds.length > 0,
-  });
 
   if (isLoading) return <LoadingSkeleton height={240} />;
   if (!grounds.length) {
@@ -182,12 +177,11 @@ export function HostReportsPage() {
   return (
     <div style={{ display: 'grid', gap: '1.5rem' }}>
       <div>
-        <h1 style={{ fontSize: '1.5rem', margin: 0 }}>Host Reports, Earnings &amp; Demand Forecast</h1>
+        <h1 style={{ fontSize: '1.5rem', margin: 0 }}>Host Reports &amp; Earnings</h1>
         <p style={{ margin: '0.25rem 0 0', fontSize: '0.88rem', color: 'var(--text-secondary)' }}>
-          Booking totals, demand trends, and payout visibility scoped exclusively to your assigned grounds.
+          Booking totals and payout visibility scoped exclusively to your assigned grounds.
         </p>
       </div>
-      <DemandForecastChart forecastData={forecast} />
       <PortalRevenueView grounds={grounds} isHost />
     </div>
   );

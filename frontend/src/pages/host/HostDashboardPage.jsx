@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { Ban, Building2, CalendarCheck, CalendarClock, CheckCircle2, Lock } from 'lucide-react';
-import { analyticsApi, forecastingApi, groundsApi } from '../../services/arenaApi';
+import { analyticsApi, groundsApi } from '../../services/arenaApi';
 import { formatDateShort, formatPKR, formatTime12h } from '../../utils/format';
 import StatCard from '../../components/ui/StatCard';
 import EmptyState from '../../components/ui/EmptyState';
@@ -10,7 +10,7 @@ import ErrorState from '../../components/ui/ErrorState';
 import LoadingSkeleton from '../../components/ui/LoadingSkeleton';
 import DataTable from '../../components/ui/DataTable';
 import StatusBadge from '../../components/ui/StatusBadge';
-import { BookingTrendChart, DemandForecastChart } from '../../components/portal/PortalAnalyticsSection';
+import { BookingTrendChart } from '../../components/portal/PortalAnalyticsSection';
 
 export default function HostDashboardPage() {
   const [groundFilter, setGroundFilter] = useState('');
@@ -23,12 +23,6 @@ export default function HostDashboardPage() {
   const { data: analytics, isLoading: loadingAnalytics, isError, refetch } = useQuery({
     queryKey: ['host-analytics', groundFilter],
     queryFn: () => analyticsApi.getDashboard(groundFilter ? { ground: groundFilter } : {}),
-    enabled: assignedGrounds.length > 0,
-  });
-
-  const { data: forecast } = useQuery({
-    queryKey: ['host-forecast', groundFilter],
-    queryFn: () => forecastingApi.getForecast(groundFilter ? { ground: groundFilter, days: 7 } : { days: 7 }),
     enabled: assignedGrounds.length > 0,
   });
 
@@ -87,9 +81,8 @@ export default function HostDashboardPage() {
         <Link to="/host/deals" className="btn btn-outline btn-sm">Post Ground Update</Link>
       </div>
 
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(340px, 1fr))', gap: '1.25rem' }}>
+      <div>
         <BookingTrendChart data={analytics.booking_trends} />
-        <DemandForecastChart forecastData={forecast} />
       </div>
 
       <div>

@@ -21,6 +21,10 @@ class SubscriptionPlansView(APIView):
                     "amount": str(p["amount"]),
                     "currency": "PKR",
                     "billing_cycle": p["billing_cycle"],
+                    "trial_days": p.get("trial_days", 30),
+                    "max_grounds": p.get("max_grounds", ""),
+                    "revenue_limit": p.get("revenue_limit", ""),
+                    "features": p.get("features", []),
                 }
                 for p in PLAN_CATALOG
             ]
@@ -67,3 +71,12 @@ class MySubscriptionsView(APIView):
             },
             status=status.HTTP_201_CREATED,
         )
+
+
+class StartFreeTrialView(APIView):
+    permission_classes = [IsOwnerOrHost]
+
+    def post(self, request):
+        plan_code = request.data.get("plan_code", "starter_2250")
+        sub = SubscriptionService.start_free_trial(user=request.user, plan_code=plan_code)
+        return Response(SubscriptionSerializer(sub).data, status=status.HTTP_201_CREATED)

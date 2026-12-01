@@ -33,6 +33,7 @@ export function getTodayISO() {
 }
 
 export function getDashboardRouteForRole(role) {
+  if (role === 'admin') return '/admin/dashboard';
   if (role === 'ground_owner') return '/owner/dashboard';
   if (role === 'host') return '/host/dashboard';
   if (role === 'player') return '/player/bookings';

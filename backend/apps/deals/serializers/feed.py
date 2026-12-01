@@ -1,10 +1,20 @@
 from rest_framework import serializers
-from ..models import FeedPost
+from ..models import FeedComment, FeedPost, FeedStory
+
+
+class FeedCommentSerializer(serializers.ModelSerializer):
+    author_name = serializers.CharField(source="author.name", read_only=True)
+    author_role = serializers.CharField(source="author.role", read_only=True)
+
+    class Meta:
+        model = FeedComment
+        fields = ["id", "author", "author_name", "author_role", "text", "created_at"]
 
 
 class FeedPostSerializer(serializers.ModelSerializer):
     author_name = serializers.CharField(source="author.name", read_only=True)
     author_role = serializers.CharField(source="author.role", read_only=True)
+    author_avatar = serializers.SerializerMethodField()
     ground_name = serializers.CharField(source="ground.name", read_only=True, default="")
     ground_city = serializers.CharField(source="ground.city", read_only=True, default="")
     media_file_url = serializers.SerializerMethodField()
@@ -13,6 +23,10 @@ class FeedPostSerializer(serializers.ModelSerializer):
     user_reaction = serializers.SerializerMethodField()
     poll_results = serializers.SerializerMethodField()
     user_vote_index = serializers.SerializerMethodField()
+    comments = FeedCommentSerializer(many=True, read_only=True)
+    comments_count = serializers.SerializerMethodField()
+    shares_count = serializers.SerializerMethodField()
+    shared_post = serializers.SerializerMethodField()
 
     class Meta:
         model = FeedPost
@@ -21,6 +35,7 @@ class FeedPostSerializer(serializers.ModelSerializer):
             "author",
             "author_name",
             "author_role",
+            "author_avatar",
             "ground",
             "ground_name",
             "ground_city",
@@ -36,9 +51,21 @@ class FeedPostSerializer(serializers.ModelSerializer):
             "user_reaction",
             "poll_results",
             "user_vote_index",
+            "comments",
+            "comments_count",
+            "shares_count",
+            "reposted_from",
+            "shared_post",
             "created_at",
         ]
-        read_only_fields = ["id", "author", "created_at"]
+        read_only_fields = ["id", "author", "reposted_from", "created_at"]
+
+    def get_author_avatar(self, obj):
+        if not obj.author.avatar:
+            return ""
+        request = self.context.get("request")
+        url = obj.author.avatar.url
+        return request.build_absolute_uri(url) if request else url
 
     def get_media_file_url(self, obj):
         if not obj.media_file:
@@ -87,6 +114,32 @@ class FeedPostSerializer(serializers.ModelSerializer):
                 return v.option_index
         return None
 
+    def get_comments_count(self, obj):
+        return obj.comments.count()
+
+    def get_shares_count(self, obj):
+        return obj.reposts.count()
+
+    def get_shared_post(self, obj):
+        orig = obj.reposted_from
+        if not orig:
+            return None
+        request = self.context.get("request")
+        media = orig.media_file.url if orig.media_file else orig.media_url
+        if media and orig.media_file and request:
+            media = request.build_absolute_uri(media)
+        return {
+            "id": orig.id,
+            "author_name": orig.author.name,
+            "author_role": orig.author.role,
+            "ground_name": orig.ground.name if orig.ground else "",
+            "post_format": orig.post_format,
+            "caption": orig.caption,
+            "media_url": media,
+            "poll_question": orig.poll_question,
+            "created_at": orig.created_at,
+        }
+
     def validate(self, attrs):
         post_format = attrs.get("post_format", FeedPost.PostFormat.TEXT)
         caption = (attrs.get("caption") or "").strip()
@@ -109,3 +162,66 @@ class FeedPostSerializer(serializers.ModelSerializer):
             if not caption:
                 raise serializers.ValidationError({"caption": "Write something to post."})
         return attrs
+
+
+class FeedStorySerializer(serializers.ModelSerializer):
+    author_name = serializers.CharField(source="author.name", read_only=True)
+    author_avatar = serializers.SerializerMethodField()
+    media_file_url = serializers.SerializerMethodField()
+    views_count = serializers.SerializerMethodField()
+    likes_count = serializers.SerializerMethodField()
+    user_liked = serializers.SerializerMethodField()
+    viewers = serializers.SerializerMethodField()
+
+    class Meta:
+        model = FeedStory
+        fields = [
+            "id",
+            "author",
+            "author_name",
+            "author_avatar",
+            "caption",
+            "media_url",
+            "media_file",
+            "media_file_url",
+            "bg_color",
+            "views_count",
+            "likes_count",
+            "user_liked",
+            "viewers",
+            "expires_at",
+            "created_at",
+        ]
+        read_only_fields = ["id", "author", "expires_at", "created_at"]
+
+    def get_views_count(self, obj):
+        return obj.views.count()
+
+    def get_likes_count(self, obj):
+        return obj.reactions.count()
+
+    def get_user_liked(self, obj):
+        request = self.context.get("request")
+        if not request or not request.user.is_authenticated:
+            return False
+        return obj.reactions.filter(user_id=request.user.id).exists()
+
+    def get_viewers(self, obj):
+        request = self.context.get("request")
+        if not request or request.user.id != obj.author_id:
+            return []
+        return [v.user.name for v in obj.views.select_related("user").order_by("-viewed_at")[:25]]
+
+    def get_author_avatar(self, obj):
+        if not obj.author.avatar:
+            return ""
+        request = self.context.get("request")
+        url = obj.author.avatar.url
+        return request.build_absolute_uri(url) if request else url
+
+    def get_media_file_url(self, obj):
+        if not obj.media_file:
+            return ""
+        request = self.context.get("request")
+        url = obj.media_file.url
+        return request.build_absolute_uri(url) if request else url

@@ -87,3 +87,83 @@
   /* Focus Ring */
   --focus-ring: 0 0 0 3px rgba(137, 198, 1, 0.4);
 }
+
+/* User-Selectable Color Themes */
+[data-theme='dark'] {
+  --bg-main: #131b2e;
+  --bg-secondary: #0b1120;
+  --bg-tertiary: #1e293b;
+  --text-primary: #f8fafc;
+  --text-secondary: #cbd5e1;
+  --text-muted: #94a3b8;
+  --border-neutral: #233046;
+  --border-strong: #334155;
+  --brand-lime-soft: rgba(137, 198, 1, 0.16);
+}
+
+[data-theme='ocean'] {
+  --bg-main: #0f223d;
+  --bg-secondary: #071426;
+  --bg-tertiary: #162e52;
+  --text-primary: #f0f9ff;
+  --text-secondary: #bae6fd;
+  --text-muted: #7dd3fc;
+  --border-neutral: #1e3a5f;
+  --border-strong: #2b4f7c;
+  --brand-lime: #38bdf8;
+  --brand-lime-hover: #0ea5e9;
+  --brand-lime-soft: rgba(56, 189, 248, 0.18);
+}
+
+[data-theme='turf'] {
+  --bg-main: #ffffff;
+  --bg-secondary: #eefaf1;
+  --bg-tertiary: #dcfce7;
+  --brand-lime: #16a34a;
+  --brand-lime-hover: #15803d;
+  --brand-lime-soft: #dcfce7;
+  --border-neutral: #d1fae5;
+  --border-strong: #a7f3d0;
+}
+
+[data-theme='dark'] body,
+[data-theme='ocean'] body {
+  background-color: var(--bg-secondary);
+  color: var(--text-primary);
+}
+
+[data-theme='dark'] .surface-card,
+[data-theme='ocean'] .surface-card,
+[data-theme='dark'] .as-navbar--solid,
+[data-theme='ocean'] .as-navbar--solid,
+[data-theme='dark'] .as-user-dropdown,
+[data-theme='ocean'] .as-user-dropdown {
+  background: var(--bg-main) !important;
+  color: var(--text-primary) !important;
+  border-color: var(--border-neutral) !important;
+}
+
+[data-theme='dark'] .form-control,
+[data-theme='ocean'] .form-control {
+  background: var(--bg-secondary) !important;
+  color: var(--text-primary) !important;
+  border-color: var(--border-neutral) !important;
+}
+
+[data-theme='dark'] .as-nav-link,
+[data-theme='ocean'] .as-nav-link,
+[data-theme='dark'] .as-dropdown-item,
+[data-theme='ocean'] .as-dropdown-item {
+  color: var(--text-primary) !important;
+}
+
+[data-theme='dark'] h1,
+[data-theme='dark'] h2,
+[data-theme='dark'] h3,
+[data-theme='dark'] strong,
+[data-theme='ocean'] h1,
+[data-theme='ocean'] h2,
+[data-theme='ocean'] h3,
+[data-theme='ocean'] strong {
+  color: var(--text-primary);
+}

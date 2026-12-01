@@ -31,6 +31,8 @@ export const slotsApi = {
   deleteSlot: (id) => apiClient.delete(`/slots/manage/${id}/`),
   bulkGenerateSlots: (payload) =>
     apiClient.post('/slots/manage/bulk-generate/', payload).then((r) => r.data),
+  bulkUpdatePrice: (payload) =>
+    apiClient.post('/slots/manage/bulk-price/', payload).then((r) => r.data),
 };
 
 export const reviewsApi = {

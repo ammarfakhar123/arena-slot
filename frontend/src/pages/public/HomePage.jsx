@@ -15,8 +15,17 @@ import LocationsSection from '../../components/home/LocationsSection';
 import TestimonialsSection from '../../components/home/TestimonialsSection';
 import ReadyToPlaySection from '../../components/home/ReadyToPlaySection';
 import DealsSection from '../../components/home/DealsSection';
+import PlayerFeedHomePage from '../player/PlayerFeedHomePage';
 
 export default function HomePage() {
+  const { isAuthenticated } = useAuth();
+  if (isAuthenticated) {
+    return <PlayerFeedHomePage />;
+  }
+  return <PublicHomeContent />;
+}
+
+function PublicHomeContent() {
   const { user, isAuthenticated } = useAuth();
   const { pushToast } = useToast();
   const queryClient = useQueryClient();

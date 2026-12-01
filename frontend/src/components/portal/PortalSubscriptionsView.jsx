@@ -28,6 +28,16 @@ export default function PortalSubscriptionsView() {
     queryFn: subscriptionsApi.getMySubscriptions,
   });
 
+  const trialMutation = useMutation({
+    mutationFn: (planCode) => subscriptionsApi.startTrial(planCode),
+    onSuccess: (sub) => {
+      queryClient.invalidateQueries({ queryKey: ['my-subscriptions'] });
+      queryClient.invalidateQueries({ queryKey: ['dashboard-analytics'] });
+      pushToast(`${sub.plan_name} activated for 30 days!`, 'success');
+    },
+    onError: (err) => pushToast(extractErrorMessage(err, 'Unable to start free trial.'), 'error'),
+  });
+
   const selectMutation = useMutation({
     mutationFn: (planAmount) =>
       subscriptionsApi.selectPlan({
@@ -148,7 +158,7 @@ export default function PortalSubscriptionsView() {
         </div>
       </div>
 
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(230px, 1fr))', gap: '1rem' }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(250px, 1fr))', gap: '1rem' }}>
         {plans.map((plan) => {
           const isCurrent = activeSub && Number(activeSub.plan_amount) === Number(plan.amount);
           return (
@@ -163,9 +173,15 @@ export default function PortalSubscriptionsView() {
                 borderTop: isCurrent ? '4px solid var(--brand-lime)' : '1px solid var(--border-neutral)',
               }}
             >
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.5rem' }}>
                 <strong style={{ fontSize: '1.05rem', color: 'var(--brand-navy)' }}>{plan.plan_name}</strong>
-                {isCurrent && <StatusBadge status="active" label="Current" />}
+                {isCurrent ? (
+                  <StatusBadge status="active" label="Current" />
+                ) : (
+                  <span style={{ fontSize: '0.7rem', fontWeight: 700, padding: '0.15rem 0.5rem', borderRadius: '999px', background: 'var(--brand-lime-soft)', color: 'var(--brand-navy)' }}>
+                    1-Month Free Trial
+                  </span>
+                )}
               </div>
               <div>
                 <span style={{ fontFamily: 'var(--font-heading)', fontSize: '1.65rem', fontWeight: 800, color: 'var(--brand-navy)' }}>
@@ -173,18 +189,41 @@ export default function PortalSubscriptionsView() {
                 </span>
                 <span style={{ fontSize: '0.85rem', color: 'var(--text-secondary)' }}> / month</span>
               </div>
-              <p style={{ margin: 0, fontSize: '0.84rem', color: 'var(--text-secondary)', flex: 1 }}>
-                Standard monthly platform subscription tier defined in ArenaSlot SRS.
-              </p>
-              <button
-                type="button"
-                className={`btn ${isCurrent ? 'btn-outline' : 'btn-primary'}`}
-                disabled={selectMutation.isPending}
-                onClick={() => selectMutation.mutate(plan.amount)}
-              >
-                <CreditCard size={16} />
-                {isCurrent ? 'Renew Plan' : `Select ${formatPKR(plan.amount)}`}
-              </button>
+              {plan.max_grounds && (
+                <div style={{ background: 'var(--bg-secondary)', padding: '0.55rem 0.7rem', borderRadius: '8px', fontSize: '0.8rem' }}>
+                  <strong style={{ color: 'var(--brand-navy)', display: 'block' }}>{plan.max_grounds}</strong>
+                  <span style={{ color: 'var(--text-secondary)' }}>{plan.revenue_limit}</span>
+                </div>
+              )}
+              <ul style={{ margin: 0, paddingLeft: 0, listStyle: 'none', display: 'grid', gap: '0.35rem', fontSize: '0.82rem', color: 'var(--text-secondary)', flex: 1 }}>
+                {(plan.features || []).map((f) => (
+                  <li key={f} style={{ display: 'flex', alignItems: 'flex-start', gap: '0.35rem' }}>
+                    <Check size={14} color="var(--brand-lime)" style={{ flexShrink: 0, marginTop: 2 }} />
+                    <span>{f}</span>
+                  </li>
+                ))}
+              </ul>
+              <div style={{ display: 'grid', gap: '0.45rem' }}>
+                {subscriptions.length === 0 && (
+                  <button
+                    type="button"
+                    className="btn btn-navy"
+                    disabled={trialMutation.isPending}
+                    onClick={() => trialMutation.mutate(plan.code)}
+                  >
+                    <ShieldCheck size={16} /> Start 1-Month Free Trial
+                  </button>
+                )}
+                <button
+                  type="button"
+                  className={`btn ${isCurrent ? 'btn-outline' : 'btn-primary'}`}
+                  disabled={selectMutation.isPending}
+                  onClick={() => selectMutation.mutate(plan.amount)}
+                >
+                  <CreditCard size={16} />
+                  {isCurrent ? 'Renew Plan' : `Pay ${formatPKR(plan.amount)}`}
+                </button>
+              </div>
             </div>
           );
         })}

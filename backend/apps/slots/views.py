@@ -87,7 +87,7 @@ class ManageSlotDetailView(APIView):
         SlotService.release_expired_reservations(ground=slot.ground)
 
         allowed_fields = {}
-        for key in ("slot_date", "start_time", "end_time", "status", "notes"):
+        for key in ("slot_date", "start_time", "end_time", "status", "notes", "price_override"):
             if key in request.data:
                 allowed_fields[key] = request.data[key]
         if "sport" in request.data:
@@ -138,4 +138,62 @@ class ManageSlotBulkGenerateView(APIView):
                 "slots": TimeSlotSerializer(created, many=True).data,
             },
             status=status.HTTP_201_CREATED,
+        )
+
+
+class ManageSlotBulkPriceView(APIView):
+    permission_classes = [IsOwnerOrHost]
+
+    def post(self, request):
+        from decimal import Decimal, InvalidOperation
+        from django.utils import timezone
+
+        ground_id = request.data.get("ground")
+        ground = get_object_or_404(Ground, id=ground_id)
+        if not user_can_manage_ground(request.user, ground):
+            raise PermissionDenied("You do not have permission to update slot prices for this ground.")
+
+        try:
+            new_price = Decimal(str(request.data.get("price")))
+        except (InvalidOperation, TypeError, ValueError):
+            return Response({"detail": "Valid price in PKR is required."}, status=status.HTTP_400_BAD_REQUEST)
+        if new_price <= 0:
+            return Response({"detail": "Price must be greater than 0."}, status=status.HTTP_400_BAD_REQUEST)
+
+        qs = TimeSlot.objects.filter(ground=ground).exclude(status=TimeSlot.Status.BOOKED)
+        slot_ids = request.data.get("slot_ids")
+        if isinstance(slot_ids, list) and len(slot_ids) > 0:
+            qs = qs.filter(id__in=slot_ids)
+
+        start_date = request.data.get("start_date")
+        end_date = request.data.get("end_date")
+        if start_date:
+            qs = qs.filter(slot_date__gte=start_date)
+        if end_date:
+            qs = qs.filter(slot_date__lte=end_date)
+
+        from_hour = request.data.get("from_hour")
+        to_hour = request.data.get("to_hour")
+        matching_ids = []
+        if from_hour is not None and to_hour is not None and str(from_hour) != "" and str(to_hour) != "":
+            fh = int(from_hour)
+            th = int(to_hour)
+            for s in qs:
+                hr = s.start_time.hour
+                if fh < th:
+                    if fh <= hr < th:
+                        matching_ids.append(s.id)
+                else:
+                    # Wrap-around night range e.g. 18 to 6
+                    if hr >= fh or hr < th:
+                        matching_ids.append(s.id)
+            updated_count = TimeSlot.objects.filter(id__in=matching_ids).update(
+                price_override=new_price, updated_at=timezone.now()
+            )
+        else:
+            updated_count = qs.update(price_override=new_price, updated_at=timezone.now())
+
+        return Response(
+            {"updated_count": updated_count, "price": str(new_price)},
+            status=status.HTTP_200_OK,
         )

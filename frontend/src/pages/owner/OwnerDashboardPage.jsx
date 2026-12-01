@@ -1,14 +1,14 @@
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Building2, CalendarCheck, CalendarClock, Clock, ShieldCheck, Wallet } from 'lucide-react';
-import { analyticsApi, forecastingApi, groundsApi } from '../../services/arenaApi';
+import { analyticsApi, groundsApi } from '../../services/arenaApi';
 import { formatDateShort, formatPKR, formatTime12h } from '../../utils/format';
 import StatCard from '../../components/ui/StatCard';
 import StatusBadge from '../../components/ui/StatusBadge';
 import LoadingSkeleton from '../../components/ui/LoadingSkeleton';
 import ErrorState from '../../components/ui/ErrorState';
 import DataTable from '../../components/ui/DataTable';
-import { BookingTrendChart, DemandForecastChart } from '../../components/portal/PortalAnalyticsSection';
+import { BookingTrendChart } from '../../components/portal/PortalAnalyticsSection';
 
 export default function OwnerDashboardPage() {
   const [groundFilter, setGroundFilter] = useState('');
@@ -23,11 +23,6 @@ export default function OwnerDashboardPage() {
     queryFn: () => analyticsApi.getDashboard(groundFilter ? { ground: groundFilter } : {}),
   });
 
-  const { data: forecast } = useQuery({
-    queryKey: ['demand-forecast', groundFilter],
-    queryFn: () => forecastingApi.getForecast(groundFilter ? { ground: groundFilter, days: 7 } : { days: 7 }),
-  });
-
   if (isLoading) return <LoadingSkeleton height={340} />;
   if (isError || !analytics) return <ErrorState onRetry={refetch} />;
 
@@ -39,7 +34,7 @@ export default function OwnerDashboardPage() {
         <div>
           <h1 style={{ fontSize: '1.5rem', margin: 0 }}>Owner Overview</h1>
           <p style={{ margin: '0.25rem 0 0', fontSize: '0.88rem', color: 'var(--text-secondary)' }}>
-            Live metrics across your registered grounds, bookings, and demand forecasts.
+            Live metrics across your registered grounds, bookings, and revenue trends.
           </p>
         </div>
 
@@ -91,9 +86,8 @@ export default function OwnerDashboardPage() {
         />
       </div>
 
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(340px, 1fr))', gap: '1.25rem' }}>
+      <div>
         <BookingTrendChart data={analytics.booking_trends} />
-        <DemandForecastChart forecastData={forecast} />
       </div>
 
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '1.25rem' }}>

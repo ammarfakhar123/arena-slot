@@ -33,6 +33,17 @@ class IsOwnerOrHost(permissions.BasePermission):
         )
 
 
+class IsAdminUserRole(permissions.BasePermission):
+    """Allow access only to ArenaSlot Admin users."""
+
+    def has_permission(self, request, view):
+        return bool(
+            request.user
+            and request.user.is_authenticated
+            and (request.user.role == "admin" or request.user.is_superuser)
+        )
+
+
 def user_can_manage_ground(user, ground) -> bool:
     """Return True if user owns the ground or is actively assigned as a host to it."""
     if not user or not user.is_authenticated:

@@ -136,7 +136,7 @@ class SlotService:
             sport_id=new_sport.id if new_sport else None,
             exclude_slot_id=slot.id,
         )
-        for field in ("slot_date", "start_time", "end_time", "sport", "status", "notes"):
+        for field in ("slot_date", "start_time", "end_time", "sport", "status", "notes", "price_override"):
             if field in data:
                 setattr(slot, field, data[field])
         slot.save()

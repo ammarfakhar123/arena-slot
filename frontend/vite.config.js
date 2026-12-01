@@ -3,6 +3,9 @@ import react from '@vitejs/plugin-react';
 
 export default defineConfig({
   plugins: [react()],
+  optimizeDeps: {
+    include: ['recharts', 'lucide-react', '@tanstack/react-query', 'react-router-dom', 'axios'],
+  },
   server: {
     port: 5173,
     proxy: {

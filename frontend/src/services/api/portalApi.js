@@ -16,6 +16,8 @@ export const subscriptionsApi = {
   listPlans: () => apiClient.get('/subscriptions/plans/').then((r) => r.data),
   getMySubscriptions: () => apiClient.get('/subscriptions/').then((r) => r.data),
   selectPlan: (payload) => apiClient.post('/subscriptions/', payload).then((r) => r.data),
+  startTrial: (planCode) =>
+    apiClient.post('/subscriptions/start-trial/', { plan_code: planCode }).then((r) => r.data),
 };
 
 export const revenueApi = {

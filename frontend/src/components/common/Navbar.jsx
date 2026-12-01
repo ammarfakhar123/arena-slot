@@ -16,6 +16,8 @@ import logoLightBg from '../../assets/logos/arenaslot-logo.png';
 import logoDarkBg from '../../assets/logos/arenaslot-logo-dark.png';
 import { useAuth } from '../../context/AuthContext';
 import { getDashboardRouteForRole } from '../../utils/format';
+import GlobalSearchBar from './GlobalSearchBar';
+import MessagesDropdown from './MessagesDropdown';
 import NotificationBell from './NotificationBell';
 import './Navbar.css';
 
@@ -26,6 +28,7 @@ export default function Navbar() {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [notifOpen, setNotifOpen] = useState(false);
+  const [msgOpen, setMsgOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
 
   const isHome = location.pathname === '/';
@@ -37,7 +40,7 @@ export default function Navbar() {
     return () => window.removeEventListener('scroll', onScroll);
   }, [location.pathname]);
 
-  const isTransparent = isHome && !scrolled && !mobileOpen;
+  const isTransparent = !isAuthenticated && isHome && !scrolled && !mobileOpen;
 
   const handleLogout = async () => {
     setMenuOpen(false);
@@ -51,44 +54,43 @@ export default function Navbar() {
   return (
     <header className={`as-navbar ${isTransparent ? 'as-navbar--transparent' : 'as-navbar--solid'}`}>
       <div className="container as-navbar-inner">
-        <Link to="/" className="as-brand" aria-label="ArenaSlot Home" onClick={() => setMobileOpen(false)}>
-          <img
-            src={isTransparent ? logoDarkBg : logoLightBg}
-            alt="ArenaSlot"
-            className="as-brand-logo"
-          />
-        </Link>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '0.85rem' }}>
+          <Link to="/" className="as-brand" aria-label="ArenaSlot Home" onClick={() => setMobileOpen(false)}>
+            <img
+              src={isTransparent ? logoDarkBg : logoLightBg}
+              alt="ArenaSlot"
+              className="as-brand-logo"
+            />
+          </Link>
+          {isAuthenticated && <GlobalSearchBar />}
+        </div>
 
         <nav className="as-nav-links" aria-label="Main navigation">
           <NavLink to="/" end className={({ isActive }) => `as-nav-link ${isActive ? 'active' : ''}`}>
             Home
           </NavLink>
-          <NavLink to="/grounds" className={({ isActive }) => `as-nav-link ${isActive ? 'active' : ''}`}>
-            Explore Grounds
-          </NavLink>
-          <NavLink to="/sports" className={({ isActive }) => `as-nav-link ${isActive ? 'active' : ''}`}>
-            Sports
-          </NavLink>
-          {isAuthenticated && (
+          {isAuthenticated && user?.role !== 'ground_owner' && (
             <NavLink to="/deals" className={({ isActive }) => `as-nav-link ${isActive ? 'active' : ''}`}>
               Deals &amp; Updates
             </NavLink>
           )}
-          {isAuthenticated && user?.role === 'player' && (
+          {user?.role !== 'ground_owner' && (
             <>
-              <NavLink
-                to="/player/bookings"
-                className={({ isActive }) => `as-nav-link ${isActive ? 'active' : ''}`}
-              >
-                My Bookings
+              <NavLink to="/grounds" className={({ isActive }) => `as-nav-link ${isActive ? 'active' : ''}`}>
+                Explore Grounds
               </NavLink>
-              <NavLink
-                to="/player/followed"
-                className={({ isActive }) => `as-nav-link ${isActive ? 'active' : ''}`}
-              >
-                Followed
+              <NavLink to="/sports" className={({ isActive }) => `as-nav-link ${isActive ? 'active' : ''}`}>
+                Sports
               </NavLink>
             </>
+          )}
+          {isAuthenticated && user?.role === 'player' && (
+            <NavLink
+              to="/player/bookings"
+              className={({ isActive }) => `as-nav-link ${isActive ? 'active' : ''}`}
+            >
+              My Bookings
+            </NavLink>
           )}
         </nav>
 
@@ -107,18 +109,36 @@ export default function Navbar() {
             </>
           ) : (
             <div className="as-user-menu-wrap" style={{ gap: '0.5rem' }}>
-              {(user?.role === 'ground_owner' || user?.role === 'host') && (
+              {(user?.role === 'ground_owner' || user?.role === 'host' || user?.role === 'admin') && (
                 <Link to={portalPath} className="ds-lime-cta ds-lime-cta--nav as-desktop-only">
                   <LayoutDashboard size={15} />
-                  <span>{user.role === 'ground_owner' ? 'Owner Portal' : 'Host Portal'}</span>
+                  <span>
+                    {user.role === 'admin'
+                      ? 'Admin Portal'
+                      : user.role === 'ground_owner'
+                        ? 'Owner Portal'
+                        : 'Host Portal'}
+                  </span>
                 </Link>
               )}
+
+              <MessagesDropdown
+                isAuthenticated={isAuthenticated}
+                isOpen={msgOpen}
+                onToggle={() => {
+                  setMsgOpen((o) => !o);
+                  setNotifOpen(false);
+                  setMenuOpen(false);
+                }}
+                onClose={() => setMsgOpen(false)}
+              />
 
               <NotificationBell
                 isAuthenticated={isAuthenticated}
                 isOpen={notifOpen}
                 onToggle={() => {
                   setNotifOpen((o) => !o);
+                  setMsgOpen(false);
                   setMenuOpen(false);
                 }}
                 onClose={() => setNotifOpen(false)}
@@ -131,9 +151,19 @@ export default function Navbar() {
                 onClick={() => {
                   setMenuOpen((o) => !o);
                   setNotifOpen(false);
+                  setMsgOpen(false);
                 }}
               >
-                <span className="as-user-avatar">{user?.name?.[0]?.toUpperCase() || 'U'}</span>
+                {user?.avatar_url ? (
+                  <img
+                    src={user.avatar_url}
+                    alt={user.name}
+                    className="as-user-avatar"
+                    style={{ objectFit: 'cover' }}
+                  />
+                ) : (
+                  <span className="as-user-avatar">{user?.name?.[0]?.toUpperCase() || 'U'}</span>
+                )}
                 <span className="as-user-name">{user?.name}</span>
                 <ChevronDown size={15} />
               </button>
@@ -193,21 +223,27 @@ export default function Navbar() {
         <div className="as-mobile-drawer">
           <div className="container as-mobile-drawer-inner">
             <NavLink to="/" end onClick={() => setMobileOpen(false)}>Home</NavLink>
-            <NavLink to="/grounds" onClick={() => setMobileOpen(false)}>Explore Grounds</NavLink>
-            <NavLink to="/sports" onClick={() => setMobileOpen(false)}>Sports</NavLink>
-            {isAuthenticated && (
+            {isAuthenticated && user?.role !== 'ground_owner' && (
               <NavLink to="/deals" onClick={() => setMobileOpen(false)}>Deals &amp; Updates</NavLink>
             )}
-            {isAuthenticated && user?.role === 'player' && (
+            {user?.role !== 'ground_owner' && (
               <>
-                <NavLink to="/player/bookings" onClick={() => setMobileOpen(false)}>My Bookings</NavLink>
-                <NavLink to="/player/followed" onClick={() => setMobileOpen(false)}>Followed Grounds</NavLink>
-                <NavLink to="/player/profile" onClick={() => setMobileOpen(false)}>Profile Settings</NavLink>
+                <NavLink to="/grounds" onClick={() => setMobileOpen(false)}>Explore Grounds</NavLink>
+                <NavLink to="/sports" onClick={() => setMobileOpen(false)}>Sports</NavLink>
               </>
             )}
-            {isAuthenticated && (user?.role === 'ground_owner' || user?.role === 'host') && (
+            {isAuthenticated && (
+              <>
+                <NavLink to="/profile" onClick={() => setMobileOpen(false)}>My Profile</NavLink>
+                <NavLink to="/messages" onClick={() => setMobileOpen(false)}>Messages &amp; Groups</NavLink>
+              </>
+            )}
+            {isAuthenticated && user?.role === 'player' && (
+              <NavLink to="/player/bookings" onClick={() => setMobileOpen(false)}>My Bookings</NavLink>
+            )}
+            {isAuthenticated && (user?.role === 'ground_owner' || user?.role === 'host' || user?.role === 'admin') && (
               <NavLink to={portalPath} onClick={() => setMobileOpen(false)}>
-                {user.role === 'ground_owner' ? 'Owner Portal' : 'Host Portal'}
+                {user.role === 'admin' ? 'Admin Portal' : user.role === 'ground_owner' ? 'Owner Portal' : 'Host Portal'}
               </NavLink>
             )}
             {!isAuthenticated ? (

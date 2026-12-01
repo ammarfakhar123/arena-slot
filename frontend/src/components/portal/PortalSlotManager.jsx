@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { CalendarPlus, Edit3, Lock, Plus, Trash2, Unlock } from 'lucide-react';
+import { CalendarPlus, CheckSquare, Edit3, Lock, Plus, Tag, Trash2, Unlock } from 'lucide-react';
 import { groundsApi, slotsApi } from '../../services/arenaApi';
 import { useToast } from '../../context/ToastContext';
 import { extractErrorMessage, formatPKR, formatTime12h, getTodayISO } from '../../utils/format';
@@ -18,7 +18,18 @@ export default function PortalSlotManager({ grounds = [], isHost = false }) {
   const [selectedDate, setSelectedDate] = useState(getTodayISO());
   const [createOpen, setCreateOpen] = useState(false);
   const [bulkOpen, setBulkOpen] = useState(false);
+  const [bulkPriceOpen, setBulkPriceOpen] = useState(false);
+  const [selectedSlotIds, setSelectedSlotIds] = useState([]);
   const [editingSlot, setEditingSlot] = useState(null);
+
+  const [bulkPriceState, setBulkPriceState] = useState({
+    mode: 'hours', // 'selected' | 'hours'
+    price: '',
+    from_hour: 18,
+    to_hour: 24,
+    start_date: getTodayISO(),
+    end_date: getTodayISO(),
+  });
 
   const [formState, setFormState] = useState({
     sport: '',
@@ -106,13 +117,37 @@ export default function PortalSlotManager({ grounds = [], isHost = false }) {
         start_time: editingSlot.start_time.slice(0, 5),
         end_time: editingSlot.end_time.slice(0, 5),
         notes: editingSlot.notes || '',
+        ...(editingSlot.price_override ? { price_override: editingSlot.price_override } : {}),
       }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['managed-slots'] });
-      pushToast('Slot timing updated successfully.', 'success');
+      pushToast('Slot timing & price updated successfully.', 'success');
       setEditingSlot(null);
     },
     onError: (err) => pushToast(extractErrorMessage(err, 'Could not update slot timing.'), 'error'),
+  });
+
+  const bulkPriceMutation = useMutation({
+    mutationFn: () =>
+      slotsApi.bulkUpdatePrice({
+        ground: Number(selectedGroundId),
+        price: bulkPriceState.price,
+        ...(bulkPriceState.mode === 'selected' && selectedSlotIds.length > 0
+          ? { slot_ids: selectedSlotIds }
+          : {
+              from_hour: Number(bulkPriceState.from_hour),
+              to_hour: Number(bulkPriceState.to_hour),
+              start_date: bulkPriceState.start_date || undefined,
+              end_date: bulkPriceState.end_date || undefined,
+            }),
+      }),
+    onSuccess: (res) => {
+      queryClient.invalidateQueries({ queryKey: ['managed-slots'] });
+      setBulkPriceOpen(false);
+      setSelectedSlotIds([]);
+      pushToast(`Updated price to ${formatPKR(res.price)} on ${res.updated_count} slot(s).`, 'success');
+    },
+    onError: (err) => pushToast(extractErrorMessage(err, 'Bulk price update failed.'), 'error'),
   });
 
   const deleteMutation = useMutation({
@@ -170,6 +205,19 @@ export default function PortalSlotManager({ grounds = [], isHost = false }) {
         </div>
 
         <div style={{ display: 'flex', gap: '0.55rem', flexWrap: 'wrap' }}>
+          <button
+            type="button"
+            className="btn btn-outline btn-sm"
+            onClick={() => {
+              setBulkPriceState((s) => ({
+                ...s,
+                mode: selectedSlotIds.length > 0 ? 'selected' : 'hours',
+              }));
+              setBulkPriceOpen(true);
+            }}
+          >
+            <Tag size={15} /> Bulk Price {selectedSlotIds.length > 0 ? `(${selectedSlotIds.length})` : ''}
+          </button>
           <button type="button" className="btn btn-outline btn-sm" onClick={() => setCreateOpen(true)}>
             <Plus size={15} /> Add Slot
           </button>
@@ -178,6 +226,56 @@ export default function PortalSlotManager({ grounds = [], isHost = false }) {
           </button>
         </div>
       </div>
+
+      {slots.length > 0 && (
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem', alignItems: 'center' }}>
+          <span style={{ fontSize: '0.8rem', color: 'var(--text-secondary)', fontWeight: 600 }}>Quick Select for Bulk Price:</span>
+          <button
+            type="button"
+            className="btn btn-outline btn-sm"
+            onClick={() => setSelectedSlotIds(slots.filter((s) => s.status !== 'booked' && s.status !== 'reserved').map((s) => s.id))}
+          >
+            <CheckSquare size={13} /> All Editable
+          </button>
+          <button
+            type="button"
+            className="btn btn-outline btn-sm"
+            onClick={() =>
+              setSelectedSlotIds(
+                slots
+                  .filter((s) => {
+                    const hr = Number((s.start_time || '00').slice(0, 2));
+                    return hr >= 6 && hr < 18 && s.status !== 'booked' && s.status !== 'reserved';
+                  })
+                  .map((s) => s.id)
+              )
+            }
+          >
+            Day (6 AM – 6 PM)
+          </button>
+          <button
+            type="button"
+            className="btn btn-outline btn-sm"
+            onClick={() =>
+              setSelectedSlotIds(
+                slots
+                  .filter((s) => {
+                    const hr = Number((s.start_time || '00').slice(0, 2));
+                    return (hr >= 18 || hr < 6) && s.status !== 'booked' && s.status !== 'reserved';
+                  })
+                  .map((s) => s.id)
+              )
+            }
+          >
+            Night (6 PM+)
+          </button>
+          {selectedSlotIds.length > 0 && (
+            <button type="button" className="btn btn-outline btn-sm" onClick={() => setSelectedSlotIds([])}>
+              Clear ({selectedSlotIds.length})
+            </button>
+          )}
+        </div>
+      )}
 
       {isLoading ? (
         <LoadingSkeleton height={240} />
@@ -192,12 +290,35 @@ export default function PortalSlotManager({ grounds = [], isHost = false }) {
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(250px, 1fr))', gap: '0.85rem' }}>
           {slots.map((slot) => {
             const locked = slot.status === 'booked' || slot.status === 'reserved';
+            const checked = selectedSlotIds.includes(slot.id);
             return (
-              <div key={slot.id} className="surface-card" style={{ padding: '1rem', display: 'grid', gap: '0.6rem' }}>
+              <div
+                key={slot.id}
+                className="surface-card"
+                style={{
+                  padding: '1rem',
+                  display: 'grid',
+                  gap: '0.6rem',
+                  border: checked ? '2px solid var(--brand-lime)' : undefined,
+                }}
+              >
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.5rem' }}>
-                  <strong style={{ fontSize: '0.95rem', color: 'var(--brand-navy)' }}>
-                    {formatTime12h(slot.start_time)} – {formatTime12h(slot.end_time)}
-                  </strong>
+                  <label style={{ display: 'inline-flex', alignItems: 'center', gap: '0.45rem', cursor: locked ? 'default' : 'pointer' }}>
+                    {!locked && (
+                      <input
+                        type="checkbox"
+                        checked={checked}
+                        onChange={(e) => {
+                          setSelectedSlotIds((prev) =>
+                            e.target.checked ? [...prev, slot.id] : prev.filter((id) => id !== slot.id)
+                          );
+                        }}
+                      />
+                    )}
+                    <strong style={{ fontSize: '0.95rem', color: 'var(--brand-navy)' }}>
+                      {formatTime12h(slot.start_time)} – {formatTime12h(slot.end_time)}
+                    </strong>
+                  </label>
                   <StatusBadge status={slot.status} />
                 </div>
                 <div style={{ fontSize: '0.82rem', color: 'var(--text-secondary)', display: 'flex', justifyContent: 'space-between' }}>
@@ -394,6 +515,17 @@ export default function PortalSlotManager({ grounds = [], isHost = false }) {
               </div>
             </div>
             <div className="form-group">
+              <label className="form-label">Custom Slot Price (PKR, optional)</label>
+              <input
+                type="number"
+                min="1"
+                className="form-control"
+                placeholder="Leave blank to use ground base price"
+                value={editingSlot.price_override || ''}
+                onChange={(e) => setEditingSlot({ ...editingSlot, price_override: e.target.value })}
+              />
+            </div>
+            <div className="form-group">
               <label className="form-label">Notes (optional)</label>
               <input
                 type="text"
@@ -411,6 +543,119 @@ export default function PortalSlotManager({ grounds = [], isHost = false }) {
             </div>
           </form>
         )}
+      </Modal>
+
+      <Modal isOpen={bulkPriceOpen} onClose={() => setBulkPriceOpen(false)} title="Bulk Update Slot Prices (Day / Night)">
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            bulkPriceMutation.mutate();
+          }}
+          style={{ display: 'grid', gap: '0.9rem' }}
+        >
+          <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
+            <button
+              type="button"
+              className={`btn btn-sm ${bulkPriceState.mode === 'hours' ? 'btn-navy' : 'btn-outline'}`}
+              onClick={() => setBulkPriceState((s) => ({ ...s, mode: 'hours' }))}
+            >
+              By Hour Limit (Day / Night)
+            </button>
+            <button
+              type="button"
+              disabled={selectedSlotIds.length === 0}
+              className={`btn btn-sm ${bulkPriceState.mode === 'selected' ? 'btn-navy' : 'btn-outline'}`}
+              onClick={() => setBulkPriceState((s) => ({ ...s, mode: 'selected' }))}
+            >
+              Selected Slots ({selectedSlotIds.length})
+            </button>
+          </div>
+
+          {bulkPriceState.mode === 'hours' && (
+            <>
+              <div style={{ display: 'flex', gap: '0.45rem', flexWrap: 'wrap' }}>
+                <button
+                  type="button"
+                  className="btn btn-outline btn-sm"
+                  onClick={() => setBulkPriceState((s) => ({ ...s, from_hour: 6, to_hour: 18 }))}
+                >
+                  Day Preset (06:00 – 18:00)
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-outline btn-sm"
+                  onClick={() => setBulkPriceState((s) => ({ ...s, from_hour: 18, to_hour: 24 }))}
+                >
+                  Night Preset (18:00 – 24:00)
+                </button>
+              </div>
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem' }}>
+                <div className="form-group">
+                  <label className="form-label">From Hour (0–23)</label>
+                  <input
+                    type="number"
+                    min="0"
+                    max="23"
+                    className="form-control"
+                    value={bulkPriceState.from_hour}
+                    onChange={(e) => setBulkPriceState({ ...bulkPriceState, from_hour: Number(e.target.value) })}
+                  />
+                </div>
+                <div className="form-group">
+                  <label className="form-label">To Hour (1–24)</label>
+                  <input
+                    type="number"
+                    min="1"
+                    max="24"
+                    className="form-control"
+                    value={bulkPriceState.to_hour}
+                    onChange={(e) => setBulkPriceState({ ...bulkPriceState, to_hour: Number(e.target.value) })}
+                  />
+                </div>
+              </div>
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.75rem' }}>
+                <div className="form-group">
+                  <label className="form-label">From Date</label>
+                  <input
+                    type="date"
+                    className="form-control"
+                    value={bulkPriceState.start_date}
+                    onChange={(e) => setBulkPriceState({ ...bulkPriceState, start_date: e.target.value })}
+                  />
+                </div>
+                <div className="form-group">
+                  <label className="form-label">To Date</label>
+                  <input
+                    type="date"
+                    className="form-control"
+                    value={bulkPriceState.end_date}
+                    onChange={(e) => setBulkPriceState({ ...bulkPriceState, end_date: e.target.value })}
+                  />
+                </div>
+              </div>
+            </>
+          )}
+
+          <div className="form-group">
+            <label className="form-label">New Price (PKR)</label>
+            <input
+              type="number"
+              required
+              min="1"
+              className="form-control"
+              placeholder="e.g. 3500"
+              value={bulkPriceState.price}
+              onChange={(e) => setBulkPriceState({ ...bulkPriceState, price: e.target.value })}
+            />
+          </div>
+
+          <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '0.6rem' }}>
+            <button type="button" className="btn btn-outline" onClick={() => setBulkPriceOpen(false)}>Cancel</button>
+            <button type="submit" className="btn btn-primary" disabled={bulkPriceMutation.isPending}>
+              {bulkPriceMutation.isPending ? 'Updating...' : 'Apply Bulk Price'}
+            </button>
+          </div>
+        </form>
       </Modal>
     </div>
   );

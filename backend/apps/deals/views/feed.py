@@ -1,14 +1,32 @@
 import json
+from datetime import timedelta
 from django.shortcuts import get_object_or_404
+from django.utils import timezone
 from rest_framework import permissions, status
 from rest_framework.exceptions import PermissionDenied, ValidationError
 from rest_framework.parsers import FormParser, JSONParser, MultiPartParser
 from rest_framework.response import Response
 from rest_framework.views import APIView
 from apps.accounts.permissions import user_can_manage_ground
-from ..models import FeedPollVote, FeedPost, FeedReaction, UserNotification
-from ..serializers import FeedPostSerializer
+from ..models import (
+    FeedComment,
+    FeedPollVote,
+    FeedPost,
+    FeedReaction,
+    FeedStory,
+    FeedStoryReaction,
+    FeedStoryView,
+    UserNotification,
+)
+from ..serializers import FeedPostSerializer, FeedStorySerializer
 from ..services import notify_followers_or_community
+
+
+def _feed_queryset():
+    return (
+        FeedPost.objects.select_related("author", "ground", "reposted_from", "reposted_from__author", "reposted_from__ground")
+        .prefetch_related("reactions", "poll_votes", "comments__author", "reposts")
+    )
 
 
 class CommunityFeedListCreateView(APIView):
@@ -16,11 +34,7 @@ class CommunityFeedListCreateView(APIView):
     parser_classes = [JSONParser, MultiPartParser, FormParser]
 
     def get(self, request):
-        qs = (
-            FeedPost.objects.select_related("author", "ground")
-            .prefetch_related("reactions", "poll_votes")
-            .order_by("-created_at")
-        )
+        qs = _feed_queryset().order_by("-created_at")
         post_format = request.query_params.get("post_format")
         author_role = request.query_params.get("author_role")
         if post_format:
@@ -106,12 +120,57 @@ class FeedReactView(APIView):
                     link="/deals",
                 )
 
-        refreshed = (
-            FeedPost.objects.select_related("author", "ground")
-            .prefetch_related("reactions", "poll_votes")
-            .get(pk=post.pk)
-        )
+        refreshed = _feed_queryset().get(pk=post.pk)
         return Response(FeedPostSerializer(refreshed, context={"request": request}).data)
+
+
+class FeedCommentCreateView(APIView):
+    permission_classes = [permissions.IsAuthenticated]
+
+    def post(self, request, pk):
+        post = get_object_or_404(FeedPost, pk=pk)
+        text = (request.data.get("text") or "").strip()
+        if not text:
+            raise ValidationError({"text": "Comment text is required."})
+        FeedComment.objects.create(post=post, author=request.user, text=text[:500])
+        if post.author_id != request.user.id:
+            UserNotification.objects.create(
+                recipient=post.author,
+                actor=request.user,
+                notif_type="comment",
+                title=f"{request.user.name} commented on your post",
+                message=text[:200],
+                link="/",
+            )
+        refreshed = _feed_queryset().get(pk=post.pk)
+        return Response(FeedPostSerializer(refreshed, context={"request": request}).data, status=status.HTTP_201_CREATED)
+
+
+class FeedShareView(APIView):
+    permission_classes = [permissions.IsAuthenticated]
+
+    def post(self, request, pk):
+        original = get_object_or_404(FeedPost.objects.select_related("author", "ground"), pk=pk)
+        root_post = original.reposted_from or original
+        caption = (request.data.get("caption") or "").strip() or f"Shared {root_post.author.name}'s post"
+        reshared = FeedPost.objects.create(
+            author=request.user,
+            ground=root_post.ground,
+            post_format=FeedPost.PostFormat.TEXT,
+            caption=caption,
+            reposted_from=root_post,
+        )
+        if root_post.author_id != request.user.id:
+            UserNotification.objects.create(
+                recipient=root_post.author,
+                actor=request.user,
+                notif_type="share",
+                title=f"{request.user.name} reshared your post",
+                message=caption[:200],
+                link="/",
+            )
+        refreshed = _feed_queryset().get(pk=reshared.pk)
+        return Response(FeedPostSerializer(refreshed, context={"request": request}).data, status=status.HTTP_201_CREATED)
 
 
 class FeedPollVoteView(APIView):
@@ -143,9 +202,124 @@ class FeedPollVoteView(APIView):
                 link="/deals",
             )
 
-        refreshed = (
-            FeedPost.objects.select_related("author", "ground")
-            .prefetch_related("reactions", "poll_votes")
-            .get(pk=post.pk)
-        )
+        refreshed = _feed_queryset().get(pk=post.pk)
         return Response(FeedPostSerializer(refreshed, context={"request": request}).data)
+
+
+class FeedCommentCreateView(APIView):
+    permission_classes = [permissions.IsAuthenticated]
+
+    def post(self, request, pk):
+        post = get_object_or_404(FeedPost, pk=pk)
+        text = (request.data.get("text") or "").strip()
+        if not text:
+            raise ValidationError({"text": "Comment text is required."})
+        FeedComment.objects.create(post=post, author=request.user, text=text[:500])
+        if post.author_id != request.user.id:
+            UserNotification.objects.create(
+                recipient=post.author,
+                actor=request.user,
+                notif_type="comment",
+                title=f"{request.user.name} commented on your post",
+                message=text[:200],
+                link="/",
+            )
+        refreshed = _feed_queryset().get(pk=post.pk)
+        return Response(FeedPostSerializer(refreshed, context={"request": request}).data, status=status.HTTP_201_CREATED)
+
+
+class FeedShareView(APIView):
+    permission_classes = [permissions.IsAuthenticated]
+
+    def post(self, request, pk):
+        original = get_object_or_404(FeedPost.objects.select_related("author", "ground"), pk=pk)
+        root_post = original.reposted_from or original
+        caption = (request.data.get("caption") or "").strip() or f"Shared {root_post.author.name}'s post"
+        reshared = FeedPost.objects.create(
+            author=request.user,
+            ground=root_post.ground,
+            post_format=FeedPost.PostFormat.TEXT,
+            caption=caption,
+            reposted_from=root_post,
+        )
+        if root_post.author_id != request.user.id:
+            UserNotification.objects.create(
+                recipient=root_post.author,
+                actor=request.user,
+                notif_type="share",
+                title=f"{request.user.name} reshared your post",
+                message=caption[:200],
+                link="/",
+            )
+        refreshed = _feed_queryset().get(pk=reshared.pk)
+        return Response(FeedPostSerializer(refreshed, context={"request": request}).data, status=status.HTTP_201_CREATED)
+
+
+class FeedStoryListCreateView(APIView):
+    permission_classes = [permissions.IsAuthenticated]
+    parser_classes = [JSONParser, MultiPartParser, FormParser]
+
+    def get(self, request):
+        now = timezone.now()
+        stories = FeedStory.objects.filter(expires_at__gt=now).select_related("author")[:30]
+        return Response(FeedStorySerializer(stories, many=True, context={"request": request}).data)
+
+    def post(self, request):
+        serializer = FeedStorySerializer(data=request.data, context={"request": request})
+        serializer.is_valid(raise_exception=True)
+        caption = (serializer.validated_data.get("caption") or "").strip()
+        media_url = (serializer.validated_data.get("media_url") or "").strip()
+        media_file = serializer.validated_data.get("media_file")
+        if not caption and not media_url and not media_file:
+            raise ValidationError("Provide text, image, or video for your story.")
+        story = serializer.save(
+            author=request.user,
+            expires_at=timezone.now() + timedelta(hours=24),
+        )
+        return Response(
+            FeedStorySerializer(story, context={"request": request}).data,
+            status=status.HTTP_201_CREATED,
+        )
+
+
+class FeedStoryDetailView(APIView):
+    permission_classes = [permissions.IsAuthenticated]
+
+    def delete(self, request, pk):
+        story = get_object_or_404(FeedStory, pk=pk)
+        if story.author_id != request.user.id:
+            raise PermissionDenied("You can only delete your own story.")
+        story.delete()
+        return Response(status=status.HTTP_204_NO_CONTENT)
+
+
+class FeedStoryViewTrackView(APIView):
+    permission_classes = [permissions.IsAuthenticated]
+
+    def post(self, request, pk):
+        story = get_object_or_404(FeedStory, pk=pk)
+        if story.author_id != request.user.id:
+            FeedStoryView.objects.get_or_create(story=story, user=request.user)
+        return Response(FeedStorySerializer(story, context={"request": request}).data)
+
+
+class FeedStoryLikeToggleView(APIView):
+    permission_classes = [permissions.IsAuthenticated]
+
+    def post(self, request, pk):
+        story = get_object_or_404(FeedStory.objects.select_related("author"), pk=pk)
+        existing = FeedStoryReaction.objects.filter(story=story, user=request.user).first()
+        if existing:
+            existing.delete()
+        else:
+            FeedStoryReaction.objects.create(story=story, user=request.user, reaction_type="love")
+            if story.author_id != request.user.id:
+                UserNotification.objects.create(
+                    recipient=story.author,
+                    actor=request.user,
+                    notif_type="story_like",
+                    title=f"{request.user.name} liked your story",
+                    message=story.caption or "Your 24h ArenaSlot story",
+                    link="/",
+                )
+        return Response(FeedStorySerializer(story, context={"request": request}).data)

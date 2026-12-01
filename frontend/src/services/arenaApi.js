@@ -12,3 +12,4 @@ export {
   analyticsApi,
   supportApi,
 } from './api/portalApi';
+export { adminApi } from './api/adminApi';

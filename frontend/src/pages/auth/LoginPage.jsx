@@ -125,6 +125,9 @@ export default function LoginPage() {
             <button type="button" className="btn btn-outline btn-sm" onClick={() => fillDemoAccount('host1@arenaslot.pk')}>
               Host
             </button>
+            <button type="button" className="btn btn-outline btn-sm" onClick={() => fillDemoAccount('admin@arenaslot.pk')}>
+              Admin
+            </button>
           </div>
         </div>
 

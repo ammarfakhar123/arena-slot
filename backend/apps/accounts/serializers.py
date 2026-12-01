@@ -7,6 +7,8 @@ PUBLIC_REGISTER_ROLES = {User.Role.PLAYER, User.Role.GROUND_OWNER}
 
 
 class UserSerializer(serializers.ModelSerializer):
+    avatar_url = serializers.SerializerMethodField()
+
     class Meta:
         model = User
         fields = [
@@ -16,10 +18,20 @@ class UserSerializer(serializers.ModelSerializer):
             "phone",
             "city",
             "preferred_sport",
+            "avatar",
+            "avatar_url",
+            "bio",
             "role",
             "created_at",
         ]
         read_only_fields = ["id", "email", "role", "created_at"]
+
+    def get_avatar_url(self, obj):
+        if not obj.avatar:
+            return ""
+        request = self.context.get("request")
+        url = obj.avatar.url
+        return request.build_absolute_uri(url) if request else url
 
 
 class RegisterSerializer(serializers.ModelSerializer):

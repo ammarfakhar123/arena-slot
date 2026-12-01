@@ -2,8 +2,14 @@ from .deals import ManageDealDetailView, ManageDealListCreateView, PublicDealLis
 from .feed import (
     CommunityFeedDetailView,
     CommunityFeedListCreateView,
+    FeedCommentCreateView,
     FeedPollVoteView,
     FeedReactView,
+    FeedShareView,
+    FeedStoryDetailView,
+    FeedStoryLikeToggleView,
+    FeedStoryListCreateView,
+    FeedStoryViewTrackView,
 )
 from .notifications import UserNotificationListView, UserNotificationMarkReadView
 
@@ -15,6 +21,12 @@ __all__ = [
     "CommunityFeedDetailView",
     "FeedReactView",
     "FeedPollVoteView",
+    "FeedCommentCreateView",
+    "FeedShareView",
+    "FeedStoryListCreateView",
+    "FeedStoryDetailView",
+    "FeedStoryViewTrackView",
+    "FeedStoryLikeToggleView",
     "UserNotificationListView",
     "UserNotificationMarkReadView",
 ]
