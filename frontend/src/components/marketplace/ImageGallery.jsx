@@ -1,12 +1,17 @@
 import { useState } from 'react';
 import { ChevronLeft, ChevronRight, Images } from 'lucide-react';
+import sportFutsalImg from '../../assets/images/sport-futsal.jpg';
+import sportCricketImg from '../../assets/images/sport-cricket.jpg';
+import sportPadelImg from '../../assets/images/sport-padel.jpg';
+import sportBadmintonImg from '../../assets/images/sport-badminton.jpg';
+import sportFootballImg from '../../assets/images/sport-football.jpg';
 
 const FALLBACK_THUMBS = [
-  'https://images.unsplash.com/photo-1574629810360-7efbbe195018?auto=format&fit=crop&w=900&q=80',
-  'https://images.unsplash.com/photo-1575361204480-aadea25e6e68?auto=format&fit=crop&w=900&q=80',
-  'https://images.unsplash.com/photo-1531415074968-036ba1b575da?auto=format&fit=crop&w=900&q=80',
-  'https://images.unsplash.com/photo-1622279457486-62dcc4a431d6?auto=format&fit=crop&w=900&q=80',
-  'https://images.unsplash.com/photo-1626224583764-f87db24ac4ea?auto=format&fit=crop&w=900&q=80',
+  sportFutsalImg,
+  sportCricketImg,
+  sportPadelImg,
+  sportBadmintonImg,
+  sportFootballImg,
 ];
 
 export default function ImageGallery({ images = [], groundName }) {
@@ -76,6 +81,9 @@ export default function ImageGallery({ images = [], groundName }) {
                 <img
                   src={tile.url}
                   alt={tile.caption}
+                  onError={(e) => {
+                    e.currentTarget.src = FALLBACK_THUMBS[idx % FALLBACK_THUMBS.length];
+                  }}
                   style={{
                     width: '100%',
                     height: '100%',

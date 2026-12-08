@@ -24,15 +24,6 @@ export const revenueApi = {
   getSummary: (params) => apiClient.get('/revenue/summary/', { params }).then((r) => r.data),
 };
 
-export const recommendationsApi = {
-  listRecommendations: (limit = 6) =>
-    apiClient.get('/recommendations/', { params: { limit } }).then((r) => r.data),
-};
-
-export const forecastingApi = {
-  getForecast: (params) => apiClient.get('/forecasting/', { params }).then((r) => r.data),
-};
-
 export const pricingApi = {
   getOverview: () => apiClient.get('/pricing/overview/').then((r) => r.data),
   updateBasePrice: (groundId, sportId, basePrice) =>

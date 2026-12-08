@@ -1,5 +1,5 @@
 from django.urls import path
-from .admin_views import (
+from .views import (
     AdminBookingListView,
     AdminFeedDeleteView,
     AdminGroundDecisionView,

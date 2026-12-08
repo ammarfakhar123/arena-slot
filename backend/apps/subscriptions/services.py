@@ -52,7 +52,7 @@ PLAN_CATALOG = [
             "1-Month Free Trial included",
             "Unlimited Arenas & Grounds",
             "Monthly revenue PKR 5 Lakh+ with zero ground caps",
-            "Priority support, full forecasting, dynamic pricing & unlimited hosts",
+            "Priority support, full analytics, pricing control & unlimited hosts",
         ],
     },
 ]

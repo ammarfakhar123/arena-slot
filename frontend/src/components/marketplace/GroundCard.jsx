@@ -2,12 +2,9 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Building2, Heart, MapPin, Star } from 'lucide-react';
 import { formatPKR } from '../../utils/format';
+import fallbackStadiumImg from '../../assets/images/hero-stadium-bg.jpg';
 
-const FALLBACK_BG =
-  'data:image/svg+xml;utf8,' +
-  encodeURIComponent(
-    '<svg xmlns="http://www.w3.org/2000/svg" width="800" height="500" viewBox="0 0 800 500"><rect width="800" height="500" fill="#010120"/><rect x="40" y="40" width="720" height="420" rx="16" fill="none" stroke="#89C601" stroke-width="4" stroke-opacity="0.45"/><line x1="400" y1="40" x2="400" y2="460" stroke="#89C601" stroke-width="2" stroke-opacity="0.3"/><circle cx="400" cy="250" r="70" fill="none" stroke="#89C601" stroke-width="2" stroke-opacity="0.35"/><text x="400" y="258" text-anchor="middle" fill="#89C601" font-family="sans-serif" font-size="22" font-weight="700">ArenaSlot Venue</text></svg>'
-  );
+const FALLBACK_BG = fallbackStadiumImg;
 
 export default function GroundCard({ ground, onToggleFollow = null, followPending = false }) {
   const [imgError, setImgError] = useState(false);

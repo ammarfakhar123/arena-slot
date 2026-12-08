@@ -1,0 +1,122 @@
+from django.contrib.auth import get_user_model
+from django.db import transaction
+from django.db.models import Q
+from django.shortcuts import get_object_or_404
+from rest_framework.exceptions import PermissionDenied, ValidationError
+
+from apps.deals.models import UserNotification
+from apps.grounds.models import Ground
+from .models import ChatMessage, ChatThread, CommunityGroup, DiscountCoupon, GroupMessage
+
+User = get_user_model()
+
+
+class ChatService:
+    """Domain operations for conversations, messages, coupons, and community groups."""
+
+    @staticmethod
+    def get_authorized_thread(user, thread_id):
+        thread = get_object_or_404(
+            ChatThread.objects.select_related("ground", "player", "owner"), pk=thread_id
+        )
+        if user.id not in (thread.player_id, thread.owner_id):
+            raise PermissionDenied("You are not a participant in this chat thread.")
+        return thread
+
+    @staticmethod
+    def start_or_get_conversation(user, *, ground_id=None, recipient_id=None, initial_message=""):
+        if ground_id:
+            ground = get_object_or_404(Ground.objects.select_related("owner"), pk=ground_id)
+            if ground.owner_id == user.id:
+                raise ValidationError("You are the owner of this ground.")
+            thread, _ = ChatThread.objects.get_or_create(
+                ground=ground,
+                player=user,
+                defaults={"owner": ground.owner},
+            )
+        elif recipient_id:
+            recipient = get_object_or_404(User, pk=recipient_id, is_active=True)
+            if recipient.id == user.id:
+                raise ValidationError("Cannot start a chat with yourself.")
+            thread = (
+                ChatThread.objects.filter(ground__isnull=True)
+                .filter(Q(player=user, owner=recipient) | Q(player=recipient, owner=user))
+                .first()
+            )
+            if not thread:
+                thread = ChatThread.objects.create(ground=None, player=user, owner=recipient)
+        else:
+            raise ValidationError("ground_id or recipient_id is required.")
+
+        clean_msg = (initial_message or "").strip()
+        if clean_msg:
+            ChatMessage.objects.create(thread=thread, sender=user, message=clean_msg)
+            thread.save(update_fields=["updated_at"])
+        return thread
+
+    @staticmethod
+    def send_thread_message(user, thread, text):
+        clean_text = (text or "").strip()
+        if not clean_text:
+            raise ValidationError("Message cannot be empty.")
+        msg = ChatMessage.objects.create(thread=thread, sender=user, message=clean_text)
+        thread.save(update_fields=["updated_at"])
+        recipient_id = thread.owner_id if user.id == thread.player_id else thread.player_id
+        UserNotification.objects.create(
+            recipient_id=recipient_id,
+            actor=user,
+            notif_type="chat",
+            title=f"New message from {user.name}",
+            message=clean_text[:200],
+            link="/player/messages" if thread.owner_id == user.id else "/owner/messages",
+        )
+        return msg
+
+    @staticmethod
+    def issue_coupon(user, thread, *, discount_type, discount_value, note=""):
+        if user.id != thread.owner_id:
+            raise PermissionDenied("Only the Ground Owner can issue discount coupons.")
+        with transaction.atomic():
+            coupon = DiscountCoupon.objects.create(
+                ground=thread.ground,
+                created_by=user,
+                player=thread.player,
+                discount_type=discount_type,
+                discount_value=discount_value,
+            )
+            label = (
+                f"{int(discount_value)}% OFF"
+                if discount_type == DiscountCoupon.DiscountType.PERCENT
+                else f"PKR {int(discount_value)} OFF"
+            )
+            body = (
+                note.strip()
+                or f"I've issued a {label} discount coupon for {thread.ground.name}. Apply code {coupon.code} on checkout!"
+            )
+            msg = ChatMessage.objects.create(
+                thread=thread,
+                sender=user,
+                message=body,
+                coupon_code=coupon.code,
+            )
+            thread.save(update_fields=["updated_at"])
+        return coupon, msg
+
+    @staticmethod
+    def toggle_group_membership(user, group_id):
+        group = get_object_or_404(CommunityGroup, pk=group_id)
+        if group.members.filter(id=user.id).exists():
+            group.members.remove(user)
+        else:
+            group.members.add(user)
+        return group
+
+    @staticmethod
+    def post_group_message(user, group_id, text):
+        group = get_object_or_404(CommunityGroup, pk=group_id)
+        clean_text = (text or "").strip()
+        if not clean_text:
+            raise ValidationError("Message text is required.")
+        if not group.members.filter(id=user.id).exists():
+            group.members.add(user)
+        return GroupMessage.objects.create(group=group, sender=user, text=clean_text)

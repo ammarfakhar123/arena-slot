@@ -153,8 +153,8 @@ class Command(BaseCommand):
                 "approval_status": Ground.ApprovalStatus.APPROVED,
                 "sports": [("futsal", Decimal("4500.00")), ("padel", Decimal("6000.00"))],
                 "images": [
-                    "https://images.unsplash.com/photo-1575361204480-aadea25e6e68?auto=format&fit=crop&w=1200&q=80",
-                    "https://images.unsplash.com/photo-1554068865-24cecd4e34b8?auto=format&fit=crop&w=1200&q=80",
+                    "/assets/images/sport-futsal.jpg",
+                    "/assets/images/sport-padel.jpg",
                 ],
             },
             {
@@ -169,8 +169,8 @@ class Command(BaseCommand):
                 "approval_status": Ground.ApprovalStatus.APPROVED,
                 "sports": [("cricket", Decimal("5500.00")), ("football", Decimal("6500.00"))],
                 "images": [
-                    "https://images.unsplash.com/photo-1531415074968-036ba1b575da?auto=format&fit=crop&w=1200&q=80",
-                    "https://images.unsplash.com/photo-1574629810360-7efbbe195018?auto=format&fit=crop&w=1200&q=80",
+                    "/assets/images/sport-cricket.jpg",
+                    "/assets/images/sport-football.jpg",
                 ],
             },
             {
@@ -185,7 +185,7 @@ class Command(BaseCommand):
                 "approval_status": Ground.ApprovalStatus.APPROVED,
                 "sports": [("badminton", Decimal("2200.00"))],
                 "images": [
-                    "https://images.unsplash.com/photo-1626224583764-f87db24ac4ea?auto=format&fit=crop&w=1200&q=80",
+                    "/assets/images/sport-badminton.jpg",
                 ],
             },
             {
@@ -200,8 +200,8 @@ class Command(BaseCommand):
                 "approval_status": Ground.ApprovalStatus.APPROVED,
                 "sports": [("padel", Decimal("6500.00")), ("futsal", Decimal("4800.00"))],
                 "images": [
-                    "https://images.unsplash.com/photo-1622279457486-62dcc4a431d6?auto=format&fit=crop&w=1200&q=80",
-                    "https://images.unsplash.com/photo-1518604666860-9ed391f76460?auto=format&fit=crop&w=1200&q=80",
+                    "/assets/images/sport-padel.jpg",
+                    "/assets/images/blog-match.jpg",
                 ],
             },
             {
@@ -216,7 +216,7 @@ class Command(BaseCommand):
                 "approval_status": Ground.ApprovalStatus.APPROVED,
                 "sports": [("cricket", Decimal("4200.00")), ("futsal", Decimal("3800.00")), ("badminton", Decimal("1800.00"))],
                 "images": [
-                    "https://images.unsplash.com/photo-1540747913346-19e32dc3e97e?auto=format&fit=crop&w=1200&q=80",
+                    "/assets/images/complete-bg.jpg",
                 ],
             },
             {
@@ -231,7 +231,7 @@ class Command(BaseCommand):
                 "approval_status": Ground.ApprovalStatus.APPROVED,
                 "sports": [("football", Decimal("5800.00")), ("cricket", Decimal("5000.00"))],
                 "images": [
-                    "https://images.unsplash.com/photo-1529900748604-07564a03e7a6?auto=format&fit=crop&w=1200&q=80",
+                    "/assets/images/hero-stadium-bg.jpg",
                 ],
             },
             {
@@ -246,7 +246,7 @@ class Command(BaseCommand):
                 "approval_status": Ground.ApprovalStatus.APPROVED,
                 "sports": [("padel", Decimal("7000.00"))],
                 "images": [
-                    "https://images.unsplash.com/photo-1595435934249-5df7ed86e1c0?auto=format&fit=crop&w=1200&q=80",
+                    "/assets/images/sport-padel.jpg",
                 ],
             },
             {
@@ -261,7 +261,7 @@ class Command(BaseCommand):
                 "approval_status": Ground.ApprovalStatus.APPROVED,
                 "sports": [("cricket", Decimal("3500.00")), ("futsal", Decimal("3000.00"))],
                 "images": [
-                    "https://images.unsplash.com/photo-1589487391730-58f20eb2c308?auto=format&fit=crop&w=1200&q=80",
+                    "/assets/images/blog-turf.jpg",
                 ],
             },
             {
@@ -276,7 +276,7 @@ class Command(BaseCommand):
                 "approval_status": Ground.ApprovalStatus.PENDING_REVIEW,
                 "sports": [("cricket", Decimal("4000.00"))],
                 "images": [
-                    "https://images.unsplash.com/photo-1540747913346-19e32dc3e97e?auto=format&fit=crop&w=1200&q=80",
+                    "/assets/images/sport-cricket.jpg",
                 ],
             },
         ]
@@ -322,7 +322,7 @@ class Command(BaseCommand):
         HostAssignment.objects.create(host=host2, ground=created_grounds[3], assigned_by=owner2, is_active=True)
         HostAssignment.objects.create(host=host2, ground=created_grounds[7], assigned_by=owner2, is_active=True)
 
-        # 5. Historical Bookings + Revenue + Payments + Reviews (Past 20 days for ML forecasting)
+        # 5. Historical Bookings + Revenue + Payments + Reviews (Past 20 days for analytics)
         today = timezone.localdate()
         rate = Decimal("0.10")
         sample_comments = [

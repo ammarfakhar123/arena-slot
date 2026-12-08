@@ -1,11 +1,11 @@
 import { Outlet } from 'react-router-dom';
-import Navbar from '../components/common/Navbar';
-import Footer from '../components/common/Footer';
+import Header from '../components/header/Header';
+import Footer from '../components/footer/Footer';
 
 export default function PublicLayout() {
   return (
     <div style={{ minHeight: '100vh', display: 'flex', flexDirection: 'column' }}>
-      <Navbar />
+      <Header />
       <main style={{ flex: 1 }}>
         <Outlet />
       </main>

@@ -50,8 +50,6 @@ INSTALLED_APPS = [
     "apps.deals",
     "apps.subscriptions",
     "apps.revenue",
-    "apps.recommendations",
-    "apps.forecasting",
     "apps.pricing",
     "apps.analytics",
     "apps.support",

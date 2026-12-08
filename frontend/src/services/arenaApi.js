@@ -6,8 +6,6 @@ export {
   hostsApi,
   subscriptionsApi,
   revenueApi,
-  recommendationsApi,
-  forecastingApi,
   pricingApi,
   analyticsApi,
   supportApi,

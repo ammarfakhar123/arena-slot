@@ -5,7 +5,7 @@ const FEATURES = [
   { icon: CalendarClock, title: 'Live Slot Control', text: 'Open, block, or bulk-generate slots with zero overlap.' },
   { icon: ShieldCheck, title: 'Verified Bookings', text: 'Transactional locking prevents conflicting reservations.' },
   { icon: BarChart3, title: 'Earnings Ledger', text: 'Clear breakdown of gross revenue, commission & payouts.' },
-  { icon: TrendingUp, title: 'Demand Forecasting', text: 'See busy vs. off-peak slots and booking trends.' },
+  { icon: TrendingUp, title: 'Booking Analytics', text: 'See busy vs. off-peak slots and booking trends.' },
 ];
 
 export default function OwnerCTASection() {
@@ -23,7 +23,7 @@ export default function OwnerCTASection() {
             </h2>
             <p className="owner-cta-desc">
               Publish your grounds, delegate operations to trusted hosts, monitor earnings,
-              and unlock demand forecasts — all in one unified portal.
+              and track live booking analytics — all in one unified portal.
             </p>
             <div className="owner-cta-actions">
               <Link to="/register?role=ground_owner" className="btn btn-primary btn-lg">

@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom';
 import { ArrowRight } from 'lucide-react';
+import sportPadelImg from '../../assets/images/sport-padel.jpg';
 
 export default function PromoSplitSection() {
   return (
@@ -31,7 +32,7 @@ export default function PromoSplitSection() {
 
           <div className="promo-split-media">
             <img
-              src="https://images.unsplash.com/photo-1622279457486-62dcc4a431d6?auto=format&fit=crop&w=1000&q=85"
+              src={sportPadelImg}
               alt="Player competing on court"
               loading="lazy"
               className="promo-split-img"

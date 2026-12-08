@@ -14,8 +14,8 @@ const OFFERS = [
   },
   {
     icon: BarChart3,
-    title: 'DEMAND & PRICING INSIGHTS',
-    desc: 'Built-in historical demand forecasting and AI pricing suggestions help facility partners fill off-peak slots and maximize utilization.',
+    title: 'ANALYTICS & PRICING CONTROL',
+    desc: 'Live booking analytics, slot utilization tracking, and transparent pricing control help facility partners maximize court bookings.',
   },
 ];
 

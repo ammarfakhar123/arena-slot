@@ -3,11 +3,17 @@ import { Link } from 'react-router-dom';
 import { ArrowRight, ChevronLeft, ChevronRight } from 'lucide-react';
 import blogTurfImg from '../../assets/images/blog-turf.jpg';
 import completeBgImg from '../../assets/images/complete-bg.jpg';
+import sportBadmintonImg from '../../assets/images/sport-badminton.jpg';
+import sportCricketImg from '../../assets/images/sport-cricket.jpg';
 import sportFutsalImg from '../../assets/images/sport-futsal.jpg';
+import sportGolfImg from '../../assets/images/sport-golf.jpg';
+import sportHorseRidingImg from '../../assets/images/sport-horse-riding.jpg';
+import sportPadelImg from '../../assets/images/sport-padel.jpg';
+import sportSwimmingImg from '../../assets/images/sport-swimming.jpg';
 
 const SPORT_VISUALS = {
   cricket: {
-    image: 'https://images.unsplash.com/photo-1540747913346-19e32dc3e97e?auto=format&fit=crop&w=800&q=80',
+    image: sportCricketImg,
     tagline: 'Outdoor pitches & indoor box nets',
     color: '#22c55e',
   },
@@ -22,27 +28,27 @@ const SPORT_VISUALS = {
     color: '#f59e0b',
   },
   badminton: {
-    image: 'https://images.unsplash.com/photo-1626224583764-f87db24ac4ea?auto=format&fit=crop&w=800&q=80',
+    image: sportBadmintonImg,
     tagline: 'Air-conditioned wooden & synthetic courts',
     color: '#8b5cf6',
   },
   padel: {
-    image: 'https://images.unsplash.com/photo-1554068865-24cecd4e34b8?auto=format&fit=crop&w=800&q=80',
+    image: sportPadelImg,
     tagline: 'Panoramic glass courts across major cities',
     color: '#ec4899',
   },
   golf: {
-    image: 'https://images.unsplash.com/photo-1587174486073-ae5e5cff23aa?auto=format&fit=crop&w=800&q=80',
+    image: sportGolfImg,
     tagline: 'Championship greens & driving ranges',
     color: '#10b981',
   },
   'swimming-pool': {
-    image: 'https://images.unsplash.com/photo-1519315901367-f34ff9154487?auto=format&fit=crop&w=800&q=80',
+    image: sportSwimmingImg,
     tagline: 'Heated lap pools & aquatic clubs',
     color: '#06b6d4',
   },
   'horse-riding': {
-    image: 'https://images.unsplash.com/photo-1553284965-83fd3e82fa5a?auto=format&fit=crop&w=800&q=80',
+    image: sportHorseRidingImg,
     tagline: 'Equestrian arenas & riding clubs',
     color: '#d97706',
   },

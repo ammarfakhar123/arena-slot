@@ -344,12 +344,7 @@ def test_review_eligibility_follow_pricing_subscriptions_and_ai_fallbacks(api_cl
     assert f_res.status_code == 200
     assert f_res.data["followed"] is True
 
-    # Recommendations fallback & personalized
-    rec_res = api_client.get("/api/v1/recommendations/")
-    assert rec_res.status_code == 200
-    assert len(rec_res.data["results"]) >= 1
-
-    # Owner subscription (valid PKR 1200 vs invalid PKR 999) + forecasting fallback + pricing suggestion boundary
+    # Owner subscription (valid PKR 1200 vs invalid PKR 999) + pricing suggestion boundary
     api_client.force_authenticate(user=owner1)
     bad_sub = api_client.post(
         "/api/v1/subscriptions/",
@@ -364,10 +359,6 @@ def test_review_eligibility_follow_pricing_subscriptions_and_ai_fallbacks(api_cl
         format="json",
     )
     assert ok_sub.status_code == 201
-
-    fc_res = api_client.get("/api/v1/forecasting/")
-    assert fc_res.status_code == 200
-    assert "method" in fc_res.data
 
     sugg_res = api_client.post(f"/api/v1/pricing/{approved.id}/sports/{padel.id}/suggest/")
     assert sugg_res.status_code == 201
