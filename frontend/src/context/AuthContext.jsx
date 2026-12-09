@@ -4,6 +4,7 @@ import { clearStoredSession } from '../utils/format';
 
 const AuthContext = createContext(null);
 
+// AuthProvider stores the logged-in user and JWT tokens so every page can access useAuth()
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(() => {
     try {
@@ -15,6 +16,7 @@ export function AuthProvider({ children }) {
   });
   const [loading, setLoading] = useState(() => Boolean(localStorage.getItem('arenaslot_access')));
 
+  // On app load, verify the saved JWT token by fetching fresh user info from /auth/me/
   useEffect(() => {
     const token = localStorage.getItem('arenaslot_access');
     if (!token) {

@@ -8,6 +8,15 @@ import { extractErrorMessage } from '../../utils/format';
 import Modal from '../../components/ui/Modal';
 import VerifiedBadge from '../../components/ui/VerifiedBadge';
 
+// Plain-English badge label instead of nested ternary inside JSX
+function getBadgeStatusLabel(currentBadge, tier) {
+  if (currentBadge === 'blue') {
+    return tier === 'blue_permanent' ? 'Permanent Blue Tick' : 'Blue Tick Active (Monthly)';
+  }
+  if (currentBadge === 'grey') return 'Grey Verified';
+  return 'Not Verified';
+}
+
 export default function BlueTickModal({ isOpen, onClose, targetType = 'user', targetObj }) {
   const { user, updateProfile } = useAuth();
   const { pushToast } = useToast();
@@ -19,6 +28,7 @@ export default function BlueTickModal({ isOpen, onClose, targetType = 'user', ta
   const followersCount = targetObj?.followers_count ?? 0;
   const currentBadge = targetObj?.verified_badge || 'none';
   const reqStatus = targetObj?.blue_tick_request_status || 'none';
+  // Rule: Users or Grounds need at least 1,000 followers to apply for a free Permanent Blue Tick
   const eligibleForFree = followersCount >= 1000;
   const progressPct = Math.min(100, Math.round((followersCount / 1000) * 100));
 
@@ -88,13 +98,7 @@ export default function BlueTickModal({ isOpen, onClose, targetType = 'user', ta
           <span style={{ fontSize: '0.88rem', fontWeight: 600 }}>Current Status</span>
           <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem', fontWeight: 700, fontSize: '0.88rem' }}>
             <VerifiedBadge badge={currentBadge} size={18} />
-            {currentBadge === 'blue'
-              ? targetObj?.verification_tier === 'blue_permanent'
-                ? 'Permanent Blue Tick'
-                : 'Blue Tick Active (Monthly)'
-              : currentBadge === 'grey'
-                ? 'Grey Verified'
-                : 'Not Verified'}
+            {getBadgeStatusLabel(currentBadge, targetObj?.verification_tier)}
           </span>
         </div>
 

@@ -5,6 +5,7 @@ import { chatApi } from '../../services/arenaApi';
 import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
 
+// Plays a soft chime using the browser Web Audio API when a new chat message arrives (no MP3 file needed)
 function playMessageChime() {
   try {
     const AudioCtx = window.AudioContext || window.webkitAudioContext;
@@ -22,7 +23,7 @@ function playMessageChime() {
     osc.start();
     osc.stop(ctx.currentTime + 0.25);
   } catch {
-    // Ignore autoplay blocks
+    // Browsers block audio before first click; ignore safely
   }
 }
 
@@ -41,6 +42,7 @@ export default function FloatingChatWidget() {
   const enabled = isAuthenticated && (user?.role === 'player' || user?.role === 'ground_owner');
   const isOwner = user?.role === 'ground_owner';
 
+  // Auto-check chat threads every 6 seconds so new incoming chats pop up automatically
   const { data: threads = [] } = useQuery({
     queryKey: ['chat-threads'],
     queryFn: chatApi.listThreads,
@@ -48,6 +50,7 @@ export default function FloatingChatWidget() {
     refetchInterval: 6000,
   });
 
+  // Compare thread message signature to detect new messages and ring playMessageChime()
   useEffect(() => {
     const signature = threads
       .map((t) => `${t.id}:${t.last_message?.id || ''}:${t.updated_at || ''}`)
@@ -67,6 +70,7 @@ export default function FloatingChatWidget() {
 
   const activeThread = threads.find((t) => t.id === activeThreadId) || null;
 
+  // Auto-refresh active conversation messages every 4 seconds
   const { data: messages = [] } = useQuery({
     queryKey: ['chat-messages', activeThreadId],
     queryFn: () => chatApi.listMessages(activeThreadId),
@@ -74,6 +78,7 @@ export default function FloatingChatWidget() {
     refetchInterval: 4000,
   });
 
+  // Ring chime only if the newest message was sent by the other person
   useEffect(() => {
     if (messages.length > prevMsgCountRef.current && prevMsgCountRef.current > 0) {
       const latest = messages[messages.length - 1];

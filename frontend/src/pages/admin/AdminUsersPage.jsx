@@ -10,6 +10,13 @@ import VerifiedBadge from '../../components/ui/VerifiedBadge';
 import AdminUsersFilterBar from './AdminUsersFilterBar';
 import AdminWarnUserModal from './AdminWarnUserModal';
 
+// Helper to keep verification label & color readable for beginners
+function getVerificationBadgeInfo(badge) {
+  if (badge === 'blue') return { label: 'Blue Tick', color: '#0284c7' };
+  if (badge === 'grey') return { label: 'Grey Tick', color: '#475569' };
+  return { label: 'Unverified', color: 'var(--text-secondary)' };
+}
+
 export default function AdminUsersPage() {
   const { pushToast } = useToast();
   const queryClient = useQueryClient();
@@ -168,16 +175,19 @@ export default function AdminUsersPage() {
           {
             key: 'verification',
             header: 'Verified Tick',
-            render: (r) => (
-              <div style={{ fontSize: '0.76rem', display: 'grid', gap: '0.2rem' }}>
-                <span style={{ fontWeight: 700, color: r.verified_badge === 'blue' ? '#0284c7' : r.verified_badge === 'grey' ? '#475569' : 'var(--text-secondary)' }}>
-                  {r.verified_badge === 'blue' ? 'Blue Tick' : r.verified_badge === 'grey' ? 'Grey Tick' : 'Unverified'}
-                </span>
-                {r.blue_tick_request_status === 'pending' && (
-                  <span style={{ color: '#0369a1', fontWeight: 700 }}>1k+ Request Pending</span>
-                )}
-              </div>
-            ),
+            render: (r) => {
+              const badgeInfo = getVerificationBadgeInfo(r.verified_badge);
+              return (
+                <div style={{ fontSize: '0.76rem', display: 'grid', gap: '0.2rem' }}>
+                  <span style={{ fontWeight: 700, color: badgeInfo.color }}>
+                    {badgeInfo.label}
+                  </span>
+                  {r.blue_tick_request_status === 'pending' && (
+                    <span style={{ color: '#0369a1', fontWeight: 700 }}>1k+ Request Pending</span>
+                  )}
+                </div>
+              );
+            },
           },
           {
             key: 'is_suspended',

@@ -22,8 +22,10 @@ class DashboardAnalyticsView(APIView):
     def get(self, request):
         user = request.user
         ground_id = request.query_params.get("ground")
+        # 1. Release expired unpaid holds and mark past confirmed bookings as completed
         SlotService.release_expired_reservations()
 
+        # 2. Scope analytics to Grounds owned by this Owner (or assigned to this Host)
         if user.role == "ground_owner":
             grounds_qs = Ground.objects.filter(owner=user)
         else:
@@ -41,6 +43,7 @@ class DashboardAnalyticsView(APIView):
         BookingService.sync_completed_bookings(bookings_qs)
 
         today = timezone.localdate()
+        # Only count paid/confirmed or completed bookings in graphs and performance tables
         active_statuses = [Booking.Status.CONFIRMED, Booking.Status.COMPLETED]
         valid_bookings = bookings_qs.filter(status__in=active_statuses)
 
@@ -63,7 +66,7 @@ class DashboardAnalyticsView(APIView):
             gross=Sum("gross_amount"), owner_net=Sum("owner_share")
         )
 
-        # Monthly booking & earnings trend
+        # 3. Group valid bookings by month (YYYY-MM) for Recharts BarChart on Owner Analytics page
         trends = list(
             valid_bookings.annotate(month=TruncMonth("slot__slot_date"))
             .values("month")

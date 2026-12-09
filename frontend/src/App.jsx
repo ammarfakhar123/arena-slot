@@ -69,13 +69,16 @@ const queryClient = new QueryClient({
   },
 });
 
+// Show ArenaSlot spinning football loader while a lazy page chunk downloads
 function PageLoader() {
   return <SportsPreloader label="Loading..." />;
 }
 
+// Wrap routes in an error boundary that resets automatically when changing pages
 function AppRoutesWrapper({ children }) {
   const location = useLocation();
   useEffect(() => {
+    // Clear stale Vite chunk reload flag after successful navigation
     sessionStorage.removeItem('arenaslot_chunk_reload');
   }, [location.pathname]);
 
@@ -83,6 +86,7 @@ function AppRoutesWrapper({ children }) {
 }
 
 export default function App() {
+  // Brief 700ms startup animation when the user reloads or opens the website
   const [booting, setBooting] = useState(true);
 
   useEffect(() => {

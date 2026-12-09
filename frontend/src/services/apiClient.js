@@ -1,5 +1,6 @@
 import axios from 'axios';
 import { clearStoredSession } from '../utils/format';
+import { resolveResponseAssets } from '../utils/resolveAssetUrl';
 
 const rawBase = (import.meta.env.VITE_API_BASE_URL || 'http://127.0.0.1:8000/api/v1').replace(/\/+$/, '');
 const API_BASE_URL = rawBase.endsWith('/api/v1') ? rawBase : `${rawBase}/api/v1`;
@@ -45,9 +46,12 @@ async function refreshAccessToken() {
   return res.data.access;
 }
 
-// Response interceptor: automatically refresh expired access token once and retry failed request
+// Response interceptor: resolve local src/assets URLs and refresh expired JWT tokens once
 apiClient.interceptors.response.use(
-  (response) => response,
+  (response) => {
+    response.data = resolveResponseAssets(response.data);
+    return response;
+  },
   async (error) => {
     const originalRequest = error.config;
     const isAuthEndpoint =
