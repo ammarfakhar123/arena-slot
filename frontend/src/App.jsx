@@ -10,53 +10,53 @@ import SportsPreloader from './components/ui/SportsPreloader';
 import FloatingChatWidget from './components/chat/FloatingChatWidget';
 
 // Public & Auth Pages
-import HomePage from './pages/public/home/HomePage';
-import GroundsSearchPage from './pages/public/grounds-search/GroundsSearchPage';
-import GroundDetailsPage from './pages/public/ground-details/GroundDetailsPage';
-import SportsPage from './pages/public/sports/SportsPage';
-import DealsPage from './pages/public/deals/DealsPage';
-import LoginPage from './pages/auth/login/LoginPage';
-import RegisterPage from './pages/auth/register/RegisterPage';
+import HomePage from './pages/home/HomePage';
+import GroundsSearchPage from './pages/book-ground/GroundsSearchPage';
+import GroundDetailsPage from './pages/book-ground/GroundDetailsPage';
+import SportsPage from './pages/book-ground/SportsPage';
+import DealsPage from './pages/book-ground/DealsPage';
+import LoginPage from './pages/auth/LoginPage';
+import RegisterPage from './pages/auth/RegisterPage';
 
 // Lazy-loaded authenticated modules
-const CheckoutPage = lazy(() => import('./pages/player/checkout/CheckoutPage'));
-const PaymentResultPage = lazy(() => import('./pages/player/payment-result/PaymentResultPage'));
-const MyBookingsPage = lazy(() => import('./pages/player/bookings/MyBookingsPage'));
-const FollowedGroundsPage = lazy(() => import('./pages/player/followed/FollowedGroundsPage'));
-const PlayerProfilePage = lazy(() => import('./pages/player/profile/PlayerProfilePage'));
-const PlayerMessagesPage = lazy(() => import('./pages/player/messages/PlayerMessagesPage'));
+const CheckoutPage = lazy(() => import('./pages/book-ground/CheckoutPage'));
+const PaymentResultPage = lazy(() => import('./pages/book-ground/PaymentResultPage'));
+const MyBookingsPage = lazy(() => import('./pages/book-ground/MyBookingsPage'));
+const FollowedGroundsPage = lazy(() => import('./pages/book-ground/FollowedGroundsPage'));
+const PlayerProfilePage = lazy(() => import('./pages/player/PlayerProfilePage'));
+const PlayerMessagesPage = lazy(() => import('./pages/player/PlayerMessagesPage'));
 
-const OwnerPortalLayout = lazy(() => import('./pages/owner/OwnerPortalLayout'));
-const OwnerOnboardingPage = lazy(() => import('./pages/owner/onboarding/OwnerOnboardingPage'));
-const OwnerDashboardPage = lazy(() => import('./pages/owner/dashboard/OwnerDashboardPage'));
-const OwnerGroundsPage = lazy(() => import('./pages/owner/grounds/OwnerGroundsPage'));
-const OwnerPricingPage = lazy(() => import('./pages/owner/pricing/OwnerPricingPage'));
-const OwnerHostsPage = lazy(() => import('./pages/owner/hosts/OwnerHostsPage'));
-const OwnerSupportPage = lazy(() => import('./pages/owner/support/OwnerSupportPage'));
-const OwnerMessagesPage = lazy(() => import('./pages/owner/messages/OwnerMessagesPage'));
-const OwnerSlotsPage = lazy(() => import('./pages/owner/slots/OwnerSlotsPage'));
-const OwnerBookingsPage = lazy(() => import('./pages/owner/bookings/OwnerBookingsPage'));
-const OwnerDealsPage = lazy(() => import('./pages/owner/deals/OwnerDealsPage'));
-const OwnerEarningsPage = lazy(() => import('./pages/owner/earnings/OwnerEarningsPage'));
-const OwnerSubscriptionsPage = lazy(() => import('./pages/owner/subscriptions/OwnerSubscriptionsPage'));
-const OwnerAnalyticsPage = lazy(() => import('./pages/owner/analytics/OwnerAnalyticsPage'));
+const OwnerPortalLayout = lazy(() => import('./pages/ground-owner/OwnerPortalLayout'));
+const OwnerOnboardingPage = lazy(() => import('./pages/ground-owner/OwnerOnboardingPage'));
+const OwnerDashboardPage = lazy(() => import('./pages/ground-owner/OwnerDashboardPage'));
+const OwnerGroundsPage = lazy(() => import('./pages/ground-owner/OwnerGroundsPage'));
+const OwnerPricingPage = lazy(() => import('./pages/ground-owner/OwnerPricingPage'));
+const OwnerHostsPage = lazy(() => import('./pages/ground-owner/OwnerHostsPage'));
+const OwnerSupportPage = lazy(() => import('./pages/ground-owner/OwnerSupportPage'));
+const OwnerMessagesPage = lazy(() => import('./pages/ground-owner/OwnerMessagesPage'));
+const OwnerSlotsPage = lazy(() => import('./pages/ground-owner/OwnerSlotsPage'));
+const OwnerBookingsPage = lazy(() => import('./pages/ground-owner/OwnerBookingsPage'));
+const OwnerDealsPage = lazy(() => import('./pages/ground-owner/OwnerDealsPage'));
+const OwnerEarningsPage = lazy(() => import('./pages/ground-owner/OwnerEarningsPage'));
+const OwnerSubscriptionsPage = lazy(() => import('./pages/ground-owner/OwnerSubscriptionsPage'));
+const OwnerAnalyticsPage = lazy(() => import('./pages/ground-owner/OwnerAnalyticsPage'));
 
 const HostPortalLayout = lazy(() => import('./pages/host/HostPortalLayout'));
-const HostDashboardPage = lazy(() => import('./pages/host/dashboard/HostDashboardPage'));
-const HostAssignedGroundsPage = lazy(() => import('./pages/host/assigned-grounds/HostAssignedGroundsPage'));
-const HostSlotsPage = lazy(() => import('./pages/host/slots/HostSlotsPage'));
-const HostBookingsPage = lazy(() => import('./pages/host/bookings/HostBookingsPage'));
-const HostDealsPage = lazy(() => import('./pages/host/deals/HostDealsPage'));
-const HostReportsPage = lazy(() => import('./pages/host/reports/HostReportsPage'));
-const HostSubscriptionsPage = lazy(() => import('./pages/host/subscriptions/HostSubscriptionsPage'));
+const HostDashboardPage = lazy(() => import('./pages/host/HostDashboardPage'));
+const HostAssignedGroundsPage = lazy(() => import('./pages/host/HostAssignedGroundsPage'));
+const HostSlotsPage = lazy(() => import('./pages/host/HostSlotsPage'));
+const HostBookingsPage = lazy(() => import('./pages/host/HostBookingsPage'));
+const HostDealsPage = lazy(() => import('./pages/host/HostDealsPage'));
+const HostReportsPage = lazy(() => import('./pages/host/HostReportsPage'));
+const HostSubscriptionsPage = lazy(() => import('./pages/host/HostSubscriptionsPage'));
 
 const AdminPortalLayout = lazy(() => import('./pages/admin/AdminPortalLayout'));
-const AdminDashboardPage = lazy(() => import('./pages/admin/dashboard/AdminDashboardPage'));
-const AdminFeedPage = lazy(() => import('./pages/admin/feed/AdminFeedPage'));
-const AdminUsersPage = lazy(() => import('./pages/admin/users/AdminUsersPage'));
-const AdminGroundsPage = lazy(() => import('./pages/admin/grounds/AdminGroundsPage'));
-const AdminBookingsPage = lazy(() => import('./pages/admin/bookings/AdminBookingsPage'));
-const AdminSupportPage = lazy(() => import('./pages/admin/support/AdminSupportPage'));
+const AdminDashboardPage = lazy(() => import('./pages/admin/AdminDashboardPage'));
+const AdminFeedPage = lazy(() => import('./pages/admin/AdminFeedPage'));
+const AdminUsersPage = lazy(() => import('./pages/admin/AdminUsersPage'));
+const AdminGroundsPage = lazy(() => import('./pages/admin/AdminGroundsPage'));
+const AdminBookingsPage = lazy(() => import('./pages/admin/AdminBookingsPage'));
+const AdminSupportPage = lazy(() => import('./pages/admin/AdminSupportPage'));
 
 const queryClient = new QueryClient({
   defaultOptions: {
