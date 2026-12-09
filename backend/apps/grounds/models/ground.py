@@ -1,5 +1,6 @@
 from django.conf import settings
 from django.db import models
+from django.utils import timezone
 from .sport import Sport
 
 
@@ -37,6 +38,9 @@ class Ground(models.Model):
         db_index=True,
     )
     rejection_reason = models.TextField(blank=True)
+    verification_tier = models.CharField(max_length=24, default="none", db_index=True)
+    blue_tick_expires_at = models.DateTimeField(null=True, blank=True)
+    blue_tick_request_status = models.CharField(max_length=20, default="none")
     is_active = models.BooleanField(default=True, db_index=True)
     average_rating = models.DecimalField(max_digits=3, decimal_places=2, default=0)
     review_count = models.PositiveIntegerField(default=0)
@@ -51,6 +55,17 @@ class Ground(models.Model):
             models.Index(fields=["city", "area", "approval_status"]),
             models.Index(fields=["approval_status", "is_active"]),
         ]
+
+    def get_effective_badge(self) -> str:
+        """Approved grounds receive a grey verified tick by default; blue tick overrides when active."""
+        if self.verification_tier == "blue_permanent":
+            return "blue"
+        if self.verification_tier == "blue_monthly":
+            if self.blue_tick_expires_at and self.blue_tick_expires_at > timezone.now():
+                return "blue"
+        if self.approval_status == self.ApprovalStatus.APPROVED or self.verification_tier == "grey":
+            return "grey"
+        return "none"
 
     def __str__(self):
         return f"{self.name} ({self.area}, {self.city})"

@@ -1,5 +1,7 @@
-import { Building2, CheckCircle2, Heart, MapPin, Share2, Star, Users } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { Building2, Heart, MapPin, Share2, Star, Users } from 'lucide-react';
 import { formatPKR } from '../../utils/format';
+import VerifiedBadge from '../../components/ui/VerifiedBadge';
 
 export default function GroundHeaderBanner({
   ground,
@@ -15,7 +17,7 @@ export default function GroundHeaderBanner({
           <div>
             <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap', marginBottom: '0.35rem' }}>
               <h1 style={{ fontSize: 'clamp(1.6rem, 2.8vw, 2.2rem)', margin: 0 }}>{ground.name}</h1>
-              <CheckCircle2 size={22} color="#16a34a" fill="#dcfce7" aria-label="Verified Venue" />
+              <VerifiedBadge badge={ground.verified_badge} size={22} />
             </div>
             <p style={{ margin: 0, color: 'var(--text-secondary)', display: 'flex', alignItems: 'center', gap: '0.4rem', fontSize: '0.92rem' }}>
               <MapPin size={15} color="var(--brand-lime-active)" />
@@ -123,6 +125,32 @@ export default function GroundHeaderBanner({
                 <strong style={{ fontSize: '0.9rem' }}>{ground.followers_count || 0} Followers</strong>
               </div>
             </div>
+
+            {ground.owner_id && (
+              <Link
+                to={`/u/${ground.owner_id}`}
+                style={{ display: 'flex', alignItems: 'center', gap: '0.55rem', textDecoration: 'none', color: 'inherit' }}
+              >
+                {ground.owner_avatar ? (
+                  <img
+                    src={ground.owner_avatar}
+                    alt={ground.owner_name}
+                    style={{ width: 38, height: 38, borderRadius: '50%', objectFit: 'cover', border: '1px solid var(--border-neutral)' }}
+                  />
+                ) : (
+                  <span style={{ width: 38, height: 38, borderRadius: '50%', background: 'var(--brand-navy)', color: '#fff', display: 'grid', placeItems: 'center', fontWeight: 700 }}>
+                    {ground.owner_name?.[0]?.toUpperCase() || 'O'}
+                  </span>
+                )}
+                <div>
+                  <span style={{ display: 'block', fontSize: '0.72rem', color: 'var(--text-secondary)' }}>Ground Owner</span>
+                  <strong style={{ fontSize: '0.9rem', display: 'inline-flex', alignItems: 'center', gap: '0.3rem' }}>
+                    {ground.owner_name}
+                    <VerifiedBadge badge={ground.owner_badge} size={14} />
+                  </strong>
+                </div>
+              </Link>
+            )}
           </div>
 
           <div>

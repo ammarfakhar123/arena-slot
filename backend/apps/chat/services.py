@@ -11,6 +11,14 @@ from .models import ChatMessage, ChatThread, CommunityGroup, DiscountCoupon, Gro
 User = get_user_model()
 
 
+def _require_can_chat(user):
+    user.refresh_from_db(fields=["can_chat"])
+    if not getattr(user, "can_chat", True):
+        raise PermissionDenied(
+            "Admin has restricted you from sending chat messages or creating groups. You can submit an appeal from your profile."
+        )
+
+
 class ChatService:
     """Domain operations for conversations, messages, coupons, and community groups."""
 
@@ -42,15 +50,20 @@ class ChatService:
         - If ground_id is given: starts a Player <-> Ground Owner negotiation thread.
         - If recipient_id is given: starts a general direct chat between two users.
         """
+        if initial_message:
+            _require_can_chat(user)
         if ground_id:
             ground = get_object_or_404(Ground.objects.select_related("owner"), pk=ground_id)
             if ground.owner_id == user.id:
                 raise ValidationError("You are the owner of this ground.")
-            thread, _ = ChatThread.objects.get_or_create(
+            thread, created = ChatThread.objects.get_or_create(
                 ground=ground,
                 player=user,
                 defaults={"owner": ground.owner},
             )
+            if created and not getattr(user, "can_chat", True):
+                thread.delete()
+                _require_can_chat(user)
         elif recipient_id:
             recipient = get_object_or_404(User, pk=recipient_id, is_active=True)
             if recipient.id == user.id:
@@ -62,6 +75,7 @@ class ChatService:
                 .first()
             )
             if not thread:
+                _require_can_chat(user)
                 thread = ChatThread.objects.create(ground=None, player=user, owner=recipient)
         else:
             raise ValidationError("ground_id or recipient_id is required.")
@@ -74,6 +88,7 @@ class ChatService:
 
     @classmethod
     def send_thread_message(cls, user, thread, text):
+        _require_can_chat(user)
         clean_text = (text or "").strip()
         if not clean_text:
             raise ValidationError("Message cannot be empty.")
@@ -126,6 +141,7 @@ class ChatService:
 
     @staticmethod
     def post_group_message(user, group_id, text):
+        _require_can_chat(user)
         group = get_object_or_404(CommunityGroup, pk=group_id)
         clean_text = (text or "").strip()
         if not clean_text:

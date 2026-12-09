@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Building2, Heart, MapPin, Star } from 'lucide-react';
 import { formatPKR } from '../../utils/format';
+import VerifiedBadge from '../ui/VerifiedBadge';
 import fallbackStadiumImg from '../../assets/images/hero-stadium-bg.jpg';
 
 const FALLBACK_BG = fallbackStadiumImg;
@@ -84,7 +85,7 @@ export default function GroundCard({ ground, onToggleFollow = null, followPendin
 
       <div style={{ padding: '0.9rem 1rem 1rem', display: 'flex', flexDirection: 'column', gap: '0.5rem', flex: 1 }}>
         <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: '0.4rem' }}>
-          <Link to={`/grounds/${ground.id}`} style={{ textDecoration: 'none', minWidth: 0 }}>
+          <Link to={`/grounds/${ground.id}`} style={{ textDecoration: 'none', minWidth: 0, display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}>
             <h3
               style={{
                 margin: 0,
@@ -98,6 +99,7 @@ export default function GroundCard({ ground, onToggleFollow = null, followPendin
             >
               {ground.name}
             </h3>
+            <VerifiedBadge badge={ground.verified_badge} size={15} />
           </Link>
           <span
             style={{
@@ -118,11 +120,30 @@ export default function GroundCard({ ground, onToggleFollow = null, followPendin
           </span>
         </div>
 
-        <div style={{ display: 'flex', alignItems: 'center', gap: '0.3rem', color: 'var(--text-secondary)', fontSize: '0.8rem' }}>
-          <MapPin size={13} style={{ flexShrink: 0 }} />
-          <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-            {ground.area}, {ground.city}
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '0.4rem', color: 'var(--text-secondary)', fontSize: '0.8rem' }}>
+          <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.3rem', minWidth: 0 }}>
+            <MapPin size={13} style={{ flexShrink: 0 }} />
+            <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+              {ground.area}, {ground.city}
+            </span>
           </span>
+          {ground.owner_id && (
+            <Link
+              to={`/u/${ground.owner_id}`}
+              style={{ display: 'inline-flex', alignItems: 'center', gap: '0.3rem', textDecoration: 'none', color: 'var(--text-secondary)', flexShrink: 0 }}
+              title={`Managed by ${ground.owner_name}`}
+            >
+              {ground.owner_avatar && (
+                <img
+                  src={ground.owner_avatar}
+                  alt={ground.owner_name}
+                  style={{ width: 20, height: 20, borderRadius: '50%', objectFit: 'cover' }}
+                />
+              )}
+              <span style={{ fontSize: '0.73rem', fontWeight: 600 }}>{ground.owner_name}</span>
+              <VerifiedBadge badge={ground.owner_badge} size={12} />
+            </Link>
+          )}
         </div>
 
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.3rem' }}>

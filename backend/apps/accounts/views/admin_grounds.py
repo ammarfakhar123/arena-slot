@@ -27,6 +27,10 @@ class AdminGroundListView(APIView):
                 "area": g.area,
                 "venue_type": g.venue_type,
                 "approval_status": g.approval_status,
+                "verification_tier": g.verification_tier,
+                "verified_badge": g.get_effective_badge(),
+                "blue_tick_request_status": g.blue_tick_request_status,
+                "followers_count": g.followers.count(),
                 "rejection_reason": g.rejection_reason,
                 "is_active": g.is_active,
                 "created_at": g.created_at,
@@ -45,8 +49,10 @@ class AdminGroundDecisionView(APIView):
         if decision not in ("approved", "rejected", "pending"):
             return Response({"detail": "Invalid approval_status."}, status=status.HTTP_400_BAD_REQUEST)
         ground.approval_status = decision
+        if decision == "approved" and ground.verification_tier == "none":
+            ground.verification_tier = "grey"
         ground.rejection_reason = (request.data.get("rejection_reason") or "").strip() if decision == "rejected" else ""
-        ground.save(update_fields=["approval_status", "rejection_reason", "updated_at"])
+        ground.save(update_fields=["approval_status", "verification_tier", "rejection_reason", "updated_at"])
 
         UserNotification.objects.create(
             recipient=ground.owner,

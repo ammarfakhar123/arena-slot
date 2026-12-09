@@ -1,5 +1,5 @@
 import { Suspense, lazy, useEffect, useState } from 'react';
-import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
+import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { AuthProvider } from './context/AuthContext';
 import { ToastProvider } from './context/ToastContext';
@@ -72,6 +72,15 @@ function PageLoader() {
   return <SportsPreloader label="Loading..." />;
 }
 
+function AppRoutesWrapper({ children }) {
+  const location = useLocation();
+  useEffect(() => {
+    sessionStorage.removeItem('arenaslot_chunk_reload');
+  }, [location.pathname]);
+
+  return <RouteErrorBoundary resetKey={location.pathname}>{children}</RouteErrorBoundary>;
+}
+
 export default function App() {
   const [booting, setBooting] = useState(true);
 
@@ -86,7 +95,7 @@ export default function App() {
         <AuthProvider>
           <BrowserRouter>
             {booting && <SportsPreloader label="Warming Up the Pitch..." />}
-            <RouteErrorBoundary>
+            <AppRoutesWrapper>
               <Suspense fallback={<PageLoader />}>
               <Routes>
                 {/* Public Marketplace & Player Routes */}
@@ -146,6 +155,7 @@ export default function App() {
                       </ProtectedRoute>
                     }
                   />
+                  <Route path="/u/:userId" element={<PlayerProfilePage />} />
                   <Route
                     path="/player/profile"
                     element={
@@ -237,7 +247,7 @@ export default function App() {
                 <Route path="*" element={<Navigate to="/" replace />} />
               </Routes>
               </Suspense>
-            </RouteErrorBoundary>
+            </AppRoutesWrapper>
             <FloatingChatWidget />
           </BrowserRouter>
         </AuthProvider>

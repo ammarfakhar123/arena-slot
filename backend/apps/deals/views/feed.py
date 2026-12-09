@@ -19,13 +19,21 @@ from ..models import (
     UserNotification,
 )
 from ..serializers import FeedPostSerializer, FeedStorySerializer
-from ..services import notify_followers_or_community
+from ..services import notify_tagged_and_followers
+
+
+def _require_can_post(user):
+    user.refresh_from_db(fields=["can_post"])
+    if not getattr(user, "can_post", True):
+        raise PermissionDenied(
+            "Admin has restricted you from posting, commenting, or sharing stories. You can submit an appeal from your profile."
+        )
 
 
 def _feed_queryset():
     return (
         FeedPost.objects.select_related("author", "ground", "reposted_from", "reposted_from__author", "reposted_from__ground")
-        .prefetch_related("reactions", "poll_votes", "comments__author", "reposts")
+        .prefetch_related("reactions", "poll_votes", "comments__author", "reposts", "author__user_followers")
     )
 
 
@@ -45,6 +53,7 @@ class CommunityFeedListCreateView(APIView):
         return Response(serializer.data)
 
     def post(self, request):
+        _require_can_post(request.user)
         data = request.data.copy() if hasattr(request.data, "copy") else dict(request.data)
         raw_options = data.get("poll_options")
         if isinstance(raw_options, str):
@@ -61,14 +70,12 @@ class CommunityFeedListCreateView(APIView):
 
         feed_post = serializer.save(author=request.user)
         snippet = feed_post.poll_question or feed_post.caption or f"Shared a new {feed_post.post_format}"
-        role_label = "Ground Owner" if request.user.role == "ground_owner" else request.user.role.title()
-        notify_followers_or_community(
+        notify_tagged_and_followers(
             actor=request.user,
-            title=f"{request.user.name} ({role_label}) posted on Feed",
-            message=snippet[:200],
-            notif_type="feed_post",
+            text=snippet,
+            notif_type="tag",
             ground=ground,
-            link="/deals",
+            link="/",
         )
         refreshed = (
             FeedPost.objects.select_related("author", "ground")
@@ -97,9 +104,8 @@ class FeedReactView(APIView):
 
     def post(self, request, pk):
         post = get_object_or_404(FeedPost, pk=pk)
-        reaction_type = request.data.get("reaction_type", FeedReaction.ReactionType.LIKE)
-        valid_types = {choice[0] for choice in FeedReaction.ReactionType.choices}
-        if reaction_type not in valid_types:
+        reaction_type = str(request.data.get("reaction_type") or FeedReaction.ReactionType.LIKE).strip()
+        if not reaction_type or len(reaction_type) > 32:
             raise ValidationError({"reaction_type": "Invalid reaction type."})
 
         existing = FeedReaction.objects.filter(post=post, user=request.user).first()
@@ -117,7 +123,7 @@ class FeedReactView(APIView):
                     notif_type="reaction",
                     title=f"{request.user.name} reacted ({reaction_type}) to your post",
                     message=(post.poll_question or post.caption or "Your community feed post")[:200],
-                    link="/deals",
+                    link="/",
                 )
 
         refreshed = _feed_queryset().get(pk=post.pk)
@@ -128,6 +134,7 @@ class FeedCommentCreateView(APIView):
     permission_classes = [permissions.IsAuthenticated]
 
     def post(self, request, pk):
+        _require_can_post(request.user)
         post = get_object_or_404(FeedPost, pk=pk)
         text = (request.data.get("text") or "").strip()
         if not text:
@@ -142,34 +149,15 @@ class FeedCommentCreateView(APIView):
                 message=text[:200],
                 link="/",
             )
-        refreshed = _feed_queryset().get(pk=post.pk)
-        return Response(FeedPostSerializer(refreshed, context={"request": request}).data, status=status.HTTP_201_CREATED)
-
-
-class FeedShareView(APIView):
-    permission_classes = [permissions.IsAuthenticated]
-
-    def post(self, request, pk):
-        original = get_object_or_404(FeedPost.objects.select_related("author", "ground"), pk=pk)
-        root_post = original.reposted_from or original
-        caption = (request.data.get("caption") or "").strip() or f"Shared {root_post.author.name}'s post"
-        reshared = FeedPost.objects.create(
-            author=request.user,
-            ground=root_post.ground,
-            post_format=FeedPost.PostFormat.TEXT,
-            caption=caption,
-            reposted_from=root_post,
+        # Notify anyone tagged via @Name inside the comment
+        notify_tagged_and_followers(
+            actor=request.user,
+            text=text,
+            notif_type="tag",
+            ground=None,
+            link="/",
         )
-        if root_post.author_id != request.user.id:
-            UserNotification.objects.create(
-                recipient=root_post.author,
-                actor=request.user,
-                notif_type="share",
-                title=f"{request.user.name} reshared your post",
-                message=caption[:200],
-                link="/",
-            )
-        refreshed = _feed_queryset().get(pk=reshared.pk)
+        refreshed = _feed_queryset().get(pk=post.pk)
         return Response(FeedPostSerializer(refreshed, context={"request": request}).data, status=status.HTTP_201_CREATED)
 
 
@@ -210,6 +198,7 @@ class FeedCommentCreateView(APIView):
     permission_classes = [permissions.IsAuthenticated]
 
     def post(self, request, pk):
+        _require_can_post(request.user)
         post = get_object_or_404(FeedPost, pk=pk)
         text = (request.data.get("text") or "").strip()
         if not text:
@@ -224,6 +213,14 @@ class FeedCommentCreateView(APIView):
                 message=text[:200],
                 link="/",
             )
+        # Notify anyone tagged via @Name inside the comment
+        notify_tagged_and_followers(
+            actor=request.user,
+            text=text,
+            notif_type="tag",
+            ground=None,
+            link="/",
+        )
         refreshed = _feed_queryset().get(pk=post.pk)
         return Response(FeedPostSerializer(refreshed, context={"request": request}).data, status=status.HTTP_201_CREATED)
 
@@ -232,6 +229,7 @@ class FeedShareView(APIView):
     permission_classes = [permissions.IsAuthenticated]
 
     def post(self, request, pk):
+        _require_can_post(request.user)
         original = get_object_or_404(FeedPost.objects.select_related("author", "ground"), pk=pk)
         root_post = original.reposted_from or original
         caption = (request.data.get("caption") or "").strip() or f"Shared {root_post.author.name}'s post"
@@ -265,6 +263,7 @@ class FeedStoryListCreateView(APIView):
         return Response(FeedStorySerializer(stories, many=True, context={"request": request}).data)
 
     def post(self, request):
+        _require_can_post(request.user)
         serializer = FeedStorySerializer(data=request.data, context={"request": request})
         serializer.is_valid(raise_exception=True)
         caption = (serializer.validated_data.get("caption") or "").strip()

@@ -10,6 +10,7 @@ import LoadingSkeleton from '../../components/ui/LoadingSkeleton';
 import OwnerGroundCard from './OwnerGroundCard';
 import OwnerGroundFormModal from './OwnerGroundFormModal';
 import OwnerGroundPhotosModal from './OwnerGroundPhotosModal';
+import BlueTickModal from '../player/BlueTickModal';
 
 export default function OwnerGroundsPage() {
   const { pushToast } = useToast();
@@ -18,6 +19,7 @@ export default function OwnerGroundsPage() {
   const [modalOpen, setModalOpen] = useState(false);
   const [editingGround, setEditingGround] = useState(null);
   const [photoGround, setPhotoGround] = useState(null);
+  const [blueTickGround, setBlueTickGround] = useState(null);
   const [imageFile, setImageFile] = useState(null);
   const [imageUrl, setImageUrl] = useState('');
 
@@ -182,6 +184,7 @@ export default function OwnerGroundsPage() {
               onOpenPhotos={setPhotoGround}
               onOpenEdit={openEdit}
               onSubmitReview={(id) => submitMutation.mutate(id)}
+              onOpenBlueTick={setBlueTickGround}
             />
           ))}
         </div>
@@ -207,6 +210,16 @@ export default function OwnerGroundsPage() {
         onUpload={() => uploadMutation.mutate()}
         uploadPending={uploadMutation.isPending}
         onDeleteImage={(args) => deleteImageMutation.mutate(args)}
+      />
+
+      <BlueTickModal
+        isOpen={Boolean(blueTickGround)}
+        onClose={() => {
+          setBlueTickGround(null);
+          queryClient.invalidateQueries({ queryKey: ['owner-grounds'] });
+        }}
+        targetType="ground"
+        targetObj={blueTickGround}
       />
     </div>
   );

@@ -41,17 +41,19 @@ class FeedPost(models.Model):
 class FeedReaction(models.Model):
     class ReactionType(models.TextChoices):
         LIKE = "like", "Like"
+        LOVE = "love", "Love"
+        HAHA = "haha", "Haha"
+        WOW = "wow", "Wow"
+        SAD = "sad", "Sad"
         FIRE = "fire", "Fire"
         CLAP = "clap", "Clap"
-        LOVE = "love", "Love"
 
     post = models.ForeignKey(FeedPost, on_delete=models.CASCADE, related_name="reactions")
     user = models.ForeignKey(
         settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="feed_reactions"
     )
-    reaction_type = models.CharField(
-        max_length=16, choices=ReactionType.choices, default=ReactionType.LIKE
-    )
+    # Stores either preset keys ('like', 'love', 'haha', 'wow', 'sad', 'fire') or custom WhatsApp-picker emojis
+    reaction_type = models.CharField(max_length=32, default=ReactionType.LIKE)
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:

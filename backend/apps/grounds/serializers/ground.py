@@ -1,5 +1,6 @@
 from decimal import Decimal
 from rest_framework import serializers
+from apps.accounts.serializers import resolve_user_avatar
 from ..models import Ground, GroundImage, GroundSport, Sport
 
 
@@ -50,7 +51,11 @@ class PublicGroundSerializer(serializers.ModelSerializer):
     ground_sports = GroundSportSerializer(many=True, read_only=True)
     images = GroundImageSerializer(many=True, read_only=True)
     starting_price = serializers.SerializerMethodField()
+    owner_id = serializers.IntegerField(source="owner.id", read_only=True)
     owner_name = serializers.CharField(source="owner.name", read_only=True)
+    owner_avatar = serializers.SerializerMethodField()
+    owner_badge = serializers.SerializerMethodField()
+    verified_badge = serializers.SerializerMethodField()
     is_followed = serializers.SerializerMethodField()
     followers_count = serializers.SerializerMethodField()
 
@@ -66,17 +71,33 @@ class PublicGroundSerializer(serializers.ModelSerializer):
             "venue_type",
             "facilities",
             "approval_status",
+            "verification_tier",
+            "verified_badge",
+            "blue_tick_expires_at",
+            "blue_tick_request_status",
             "average_rating",
             "review_count",
             "starting_price",
             "ground_sports",
             "images",
+            "owner_id",
             "owner_name",
+            "owner_avatar",
+            "owner_badge",
             "is_followed",
             "followers_count",
             "is_seed_data",
             "created_at",
         ]
+
+    def get_owner_avatar(self, obj):
+        return resolve_user_avatar(obj.owner, self.context.get("request"))
+
+    def get_owner_badge(self, obj):
+        return obj.owner.get_effective_badge()
+
+    def get_verified_badge(self, obj):
+        return obj.get_effective_badge()
 
     def get_starting_price(self, obj):
         price = obj.starting_price
@@ -106,6 +127,8 @@ class OwnerGroundWriteSerializer(serializers.ModelSerializer):
     ground_sports = GroundSportSerializer(many=True, read_only=True)
     images = GroundImageSerializer(many=True, read_only=True)
     starting_price = serializers.SerializerMethodField()
+    verified_badge = serializers.SerializerMethodField()
+    followers_count = serializers.SerializerMethodField()
 
     class Meta:
         model = Ground
@@ -119,6 +142,11 @@ class OwnerGroundWriteSerializer(serializers.ModelSerializer):
             "venue_type",
             "facilities",
             "approval_status",
+            "verification_tier",
+            "verified_badge",
+            "blue_tick_expires_at",
+            "blue_tick_request_status",
+            "followers_count",
             "rejection_reason",
             "is_active",
             "average_rating",
@@ -134,6 +162,9 @@ class OwnerGroundWriteSerializer(serializers.ModelSerializer):
         read_only_fields = [
             "id",
             "approval_status",
+            "verification_tier",
+            "blue_tick_expires_at",
+            "blue_tick_request_status",
             "rejection_reason",
             "average_rating",
             "review_count",
@@ -144,6 +175,12 @@ class OwnerGroundWriteSerializer(serializers.ModelSerializer):
     def get_starting_price(self, obj):
         price = obj.starting_price
         return str(price) if price is not None else None
+
+    def get_verified_badge(self, obj):
+        return obj.get_effective_badge()
+
+    def get_followers_count(self, obj):
+        return obj.followers.count()
 
     def create(self, validated_data):
         sports_config = validated_data.pop("sports_config", [])

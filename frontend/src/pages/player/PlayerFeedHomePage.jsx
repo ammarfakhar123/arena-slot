@@ -4,13 +4,14 @@ import { useNavigate } from 'react-router-dom';
 import { dealsApi, followsApi, groundsApi } from '../../services/arenaApi';
 import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
-import { getDashboardRouteForRole } from '../../utils/format';
+import { cropImageToBlob, extractErrorMessage, getDashboardRouteForRole } from '../../utils/format';
 
 import StoriesBar from '../../components/deals/StoriesBar';
 import FeedComposer from '../../components/deals/FeedComposer';
 import FeedPostCard from '../../components/deals/FeedPostCard';
 import EmptyState from '../../components/ui/EmptyState';
 import LoadingSkeleton from '../../components/ui/LoadingSkeleton';
+import SuspensionAppealBanner from '../../components/ui/SuspensionAppealBanner';
 import FeedMobileBar from './FeedMobileBar';
 import FeedLeftSidebar from './FeedLeftSidebar';
 import FeedFilterTabs from './FeedFilterTabs';
@@ -102,6 +103,19 @@ export default function PlayerFeedHomePage() {
     },
   });
 
+  const followAuthorMutation = useMutation({
+    mutationFn: (authorId) => followsApi.toggleUserFollow(authorId),
+    onSuccess: (res) => {
+      queryClient.invalidateQueries({ queryKey: ['community-feed'] });
+      queryClient.invalidateQueries({ queryKey: ['public-profile'] });
+      queryClient.invalidateQueries({ queryKey: ['official-profile'] });
+      pushToast(res.followed ? 'Followed user!' : 'Unfollowed user.', 'success');
+    },
+    onError: (err) => {
+      pushToast(extractErrorMessage(err, 'Could not update follow status.'), 'error');
+    },
+  });
+
   const handleCopyShare = (item) => {
     navigator.clipboard?.writeText(`${window.location.origin}/deals`);
     pushToast(`Copied link to ${item.author_name}'s post!`, 'success');
@@ -123,6 +137,7 @@ export default function PlayerFeedHomePage() {
         />
 
         <main style={{ display: 'grid', gap: '1.15rem', minWidth: 0 }}>
+          <SuspensionAppealBanner />
           <StoriesBar />
 
           <FeedComposer
@@ -151,6 +166,7 @@ export default function PlayerFeedHomePage() {
                   onReshare={(id) => reshareMutation.mutate(id)}
                   onCopyShare={handleCopyShare}
                   onDelete={(id) => deleteFeedMutation.mutate(id)}
+                  onFollowAuthor={(authorId) => followAuthorMutation.mutate(authorId)}
                 />
               ))}
             </div>

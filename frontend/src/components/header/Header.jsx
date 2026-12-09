@@ -1,6 +1,17 @@
 import { useEffect, useState } from 'react';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
-import { ArrowRight, LayoutDashboard, Menu, X } from 'lucide-react';
+import {
+  ArrowRight,
+  CalendarCheck,
+  ChevronDown,
+  Compass,
+  Heart,
+  LayoutDashboard,
+  Menu,
+  Tag,
+  User,
+  X,
+} from 'lucide-react';
 import logoLightBg from '../../assets/logos/arenaslot-logo.png';
 import logoDarkBg from '../../assets/logos/arenaslot-logo-dark.png';
 import { useAuth } from '../../context/AuthContext';
@@ -17,6 +28,7 @@ export default function Header() {
   const navigate = useNavigate();
   const location = useLocation();
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [exploreOpen, setExploreOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [notifOpen, setNotifOpen] = useState(false);
   const [msgOpen, setMsgOpen] = useState(false);
@@ -29,6 +41,13 @@ export default function Header() {
     onScroll();
     window.addEventListener('scroll', onScroll, { passive: true });
     return () => window.removeEventListener('scroll', onScroll);
+  }, [location.pathname]);
+
+  useEffect(() => {
+    setExploreOpen(false);
+    setMenuOpen(false);
+    setNotifOpen(false);
+    setMsgOpen(false);
   }, [location.pathname]);
 
   const isTransparent = !isAuthenticated && isHome && !scrolled && !mobileOpen;
@@ -45,7 +64,7 @@ export default function Header() {
   return (
     <header className={`as-navbar ${isTransparent ? 'as-navbar--transparent' : 'as-navbar--solid'}`}>
       <div className="container as-navbar-inner">
-        <div style={{ display: 'flex', alignItems: 'center', gap: '0.85rem' }}>
+        <div className="as-brand-search-group">
           <Link to="/" className="as-brand" aria-label="ArenaSlot Home" onClick={() => setMobileOpen(false)}>
             <img
               src={isTransparent ? logoDarkBg : logoLightBg}
@@ -56,29 +75,68 @@ export default function Header() {
           {isAuthenticated && <HeaderSearch />}
         </div>
 
+        {/* Show direct links when logged out; compact Explore toggle when logged in */}
         <nav className="as-nav-links" aria-label="Main navigation">
           <NavLink to="/" end className={({ isActive }) => `as-nav-link ${isActive ? 'active' : ''}`}>
             Home
           </NavLink>
-          {isAuthenticated && user?.role !== 'ground_owner' && (
-            <NavLink to="/deals" className={({ isActive }) => `as-nav-link ${isActive ? 'active' : ''}`}>
-              Deals &amp; Updates
-            </NavLink>
-          )}
-          {user?.role !== 'ground_owner' && (
+
+          {!isAuthenticated ? (
             <>
               <NavLink to="/grounds" className={({ isActive }) => `as-nav-link ${isActive ? 'active' : ''}`}>
                 Explore Grounds
               </NavLink>
-              <NavLink to="/sports" className={({ isActive }) => `as-nav-link ${isActive ? 'active' : ''}`}>
-                Sports
+              <NavLink to="/deals" className={({ isActive }) => `as-nav-link ${isActive ? 'active' : ''}`}>
+                Deals &amp; Updates
               </NavLink>
             </>
-          )}
-          {isAuthenticated && user?.role === 'player' && (
-            <NavLink to="/player/bookings" className={({ isActive }) => `as-nav-link ${isActive ? 'active' : ''}`}>
-              My Bookings
-            </NavLink>
+          ) : (
+            <div style={{ position: 'relative' }}>
+              <button
+                type="button"
+                className="as-explore-toggle"
+                aria-expanded={exploreOpen}
+                onClick={() => {
+                  setExploreOpen((o) => !o);
+                  setMenuOpen(false);
+                  setNotifOpen(false);
+                  setMsgOpen(false);
+                }}
+              >
+                <Compass size={15} />
+                <span>Explore</span>
+                <ChevronDown size={14} />
+              </button>
+
+              {exploreOpen && (
+                <div className="as-user-dropdown" style={{ left: 0, right: 'auto', minWidth: 215 }} role="menu">
+                  <Link to="/grounds" className="as-dropdown-item" onClick={() => setExploreOpen(false)}>
+                    <Compass size={15} color="var(--brand-lime)" />
+                    Explore Grounds
+                  </Link>
+                  <Link to="/deals" className="as-dropdown-item" onClick={() => setExploreOpen(false)}>
+                    <Tag size={15} color="var(--brand-lime)" />
+                    Deals &amp; Updates
+                  </Link>
+                  {user?.role === 'player' && (
+                    <>
+                      <Link to="/player/bookings" className="as-dropdown-item" onClick={() => setExploreOpen(false)}>
+                        <CalendarCheck size={15} color="var(--brand-lime)" />
+                        My Bookings
+                      </Link>
+                      <Link to="/player/followed" className="as-dropdown-item" onClick={() => setExploreOpen(false)}>
+                        <Heart size={15} color="var(--brand-lime)" />
+                        Followed Grounds
+                      </Link>
+                    </>
+                  )}
+                  <Link to="/profile" className="as-dropdown-item" onClick={() => setExploreOpen(false)}>
+                    <User size={15} color="var(--brand-lime)" />
+                    My Profile
+                  </Link>
+                </div>
+              )}
+            </div>
           )}
         </nav>
 
@@ -98,7 +156,11 @@ export default function Header() {
           ) : (
             <div className="as-user-menu-wrap" style={{ gap: '0.5rem' }}>
               {(user?.role === 'ground_owner' || user?.role === 'host' || user?.role === 'admin') && (
-                <Link to={portalPath} className="ds-lime-cta ds-lime-cta--nav as-desktop-only">
+                <Link
+                  to={portalPath}
+                  className="ds-lime-cta ds-lime-cta--nav as-desktop-only"
+                  style={{ whiteSpace: 'nowrap' }}
+                >
                   <LayoutDashboard size={15} />
                   <span>
                     {user.role === 'admin'
@@ -117,6 +179,7 @@ export default function Header() {
                   setMsgOpen((o) => !o);
                   setNotifOpen(false);
                   setMenuOpen(false);
+                  setExploreOpen(false);
                 }}
                 onClose={() => setMsgOpen(false)}
               />
@@ -128,6 +191,7 @@ export default function Header() {
                   setNotifOpen((o) => !o);
                   setMsgOpen(false);
                   setMenuOpen(false);
+                  setExploreOpen(false);
                 }}
                 onClose={() => setNotifOpen(false)}
               />
@@ -140,6 +204,7 @@ export default function Header() {
                   setMenuOpen((o) => !o);
                   setNotifOpen(false);
                   setMsgOpen(false);
+                  setExploreOpen(false);
                 }}
                 onClose={() => setMenuOpen(false)}
                 onLogout={handleLogout}

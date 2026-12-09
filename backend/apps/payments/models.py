@@ -11,6 +11,7 @@ class Payment(models.Model):
     class PaymentType(models.TextChoices):
         BOOKING = "booking", "Booking"
         SUBSCRIPTION = "subscription", "Subscription"
+        VERIFICATION = "verification", "Blue Tick Verification"
 
     class Status(models.TextChoices):
         INITIATED = "initiated", "Initiated"
@@ -32,6 +33,20 @@ class Payment(models.Model):
         null=True,
         blank=True,
         related_name="payments",
+    )
+    verified_ground = models.ForeignKey(
+        "grounds.Ground",
+        on_delete=models.CASCADE,
+        null=True,
+        blank=True,
+        related_name="verification_payments",
+    )
+    verified_user = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        null=True,
+        blank=True,
+        related_name="verification_payments",
     )
     payer = models.ForeignKey(
         settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="payments"

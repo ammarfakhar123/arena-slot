@@ -1,5 +1,7 @@
 from django.urls import path
 from .views import (
+    AdminAppealDecideView,
+    AdminAppealListView,
     AdminBookingListView,
     AdminFeedDeleteView,
     AdminGroundDecisionView,
@@ -9,15 +11,23 @@ from .views import (
     AdminSupportListView,
     AdminSupportResolveView,
     AdminUserListView,
+    AdminUserRestrictionsView,
     AdminUserToggleSuspendView,
     AdminUserWarnView,
+    AdminVerificationDecideView,
+    AdminVerificationListView,
 )
 
 urlpatterns = [
     path("overview/", AdminOverviewView.as_view(), name="admin-overview"),
     path("users/", AdminUserListView.as_view(), name="admin-users"),
     path("users/<int:pk>/toggle-suspend/", AdminUserToggleSuspendView.as_view(), name="admin-user-suspend"),
+    path("users/<int:pk>/restrictions/", AdminUserRestrictionsView.as_view(), name="admin-user-restrictions"),
     path("users/<int:pk>/warn/", AdminUserWarnView.as_view(), name="admin-user-warn"),
+    path("appeals/", AdminAppealListView.as_view(), name="admin-appeals"),
+    path("appeals/<int:pk>/decide/", AdminAppealDecideView.as_view(), name="admin-appeal-decide"),
+    path("verifications/", AdminVerificationListView.as_view(), name="admin-verifications"),
+    path("verifications/decide/", AdminVerificationDecideView.as_view(), name="admin-verification-decide"),
     path("grounds/", AdminGroundListView.as_view(), name="admin-grounds"),
     path("grounds/<int:pk>/decision/", AdminGroundDecisionView.as_view(), name="admin-ground-decision"),
     path("bookings/", AdminBookingListView.as_view(), name="admin-bookings"),

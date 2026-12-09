@@ -1,22 +1,45 @@
 from rest_framework import serializers
+from apps.accounts.serializers import resolve_user_avatar
 from ..models import FeedComment, FeedPost, FeedStory
 
 
 class FeedCommentSerializer(serializers.ModelSerializer):
     author_name = serializers.CharField(source="author.name", read_only=True)
     author_role = serializers.CharField(source="author.role", read_only=True)
+    author_avatar = serializers.SerializerMethodField()
+    author_badge = serializers.SerializerMethodField()
 
     class Meta:
         model = FeedComment
-        fields = ["id", "author", "author_name", "author_role", "text", "created_at"]
+        fields = [
+            "id",
+            "author",
+            "author_name",
+            "author_role",
+            "author_avatar",
+            "author_badge",
+            "text",
+            "created_at",
+        ]
+
+    def get_author_avatar(self, obj):
+        return resolve_user_avatar(obj.author, self.context.get("request"))
+
+    def get_author_badge(self, obj):
+        return obj.author.get_effective_badge()
 
 
 class FeedPostSerializer(serializers.ModelSerializer):
     author_name = serializers.CharField(source="author.name", read_only=True)
     author_role = serializers.CharField(source="author.role", read_only=True)
+    author_is_official = serializers.BooleanField(source="author.is_official", read_only=True)
     author_avatar = serializers.SerializerMethodField()
+    author_badge = serializers.SerializerMethodField()
+    author_is_followed = serializers.SerializerMethodField()
+    author_is_mandatory_follow = serializers.SerializerMethodField()
     ground_name = serializers.CharField(source="ground.name", read_only=True, default="")
     ground_city = serializers.CharField(source="ground.city", read_only=True, default="")
+    ground_badge = serializers.SerializerMethodField()
     media_file_url = serializers.SerializerMethodField()
     reaction_counts = serializers.SerializerMethodField()
     total_reactions = serializers.SerializerMethodField()
@@ -35,10 +58,15 @@ class FeedPostSerializer(serializers.ModelSerializer):
             "author",
             "author_name",
             "author_role",
+            "author_is_official",
             "author_avatar",
+            "author_badge",
+            "author_is_followed",
+            "author_is_mandatory_follow",
             "ground",
             "ground_name",
             "ground_city",
+            "ground_badge",
             "post_format",
             "caption",
             "media_url",
@@ -61,11 +89,29 @@ class FeedPostSerializer(serializers.ModelSerializer):
         read_only_fields = ["id", "author", "reposted_from", "created_at"]
 
     def get_author_avatar(self, obj):
-        if not obj.author.avatar:
-            return ""
+        return resolve_user_avatar(obj.author, self.context.get("request"))
+
+    def get_author_badge(self, obj):
+        return obj.author.get_effective_badge()
+
+    def get_author_is_followed(self, obj):
         request = self.context.get("request")
-        url = obj.author.avatar.url
-        return request.build_absolute_uri(url) if request else url
+        if not request or not request.user.is_authenticated:
+            return False
+        if obj.author.is_official:
+            return True
+        return any(f.follower_id == request.user.id for f in obj.author.user_followers.all())
+
+    def get_author_is_mandatory_follow(self, obj):
+        if obj.author.is_official:
+            return True
+        request = self.context.get("request")
+        if not request or not request.user.is_authenticated:
+            return False
+        return any(f.follower_id == request.user.id and f.is_mandatory for f in obj.author.user_followers.all())
+
+    def get_ground_badge(self, obj):
+        return obj.ground.get_effective_badge() if obj.ground else "none"
 
     def get_media_file_url(self, obj):
         if not obj.media_file:
@@ -75,10 +121,9 @@ class FeedPostSerializer(serializers.ModelSerializer):
         return request.build_absolute_uri(url) if request else url
 
     def get_reaction_counts(self, obj):
-        counts = {"like": 0, "fire": 0, "clap": 0, "love": 0}
+        counts = {}
         for r in obj.reactions.all():
-            if r.reaction_type in counts:
-                counts[r.reaction_type] += 1
+            counts[r.reaction_type] = counts.get(r.reaction_type, 0) + 1
         return counts
 
     def get_total_reactions(self, obj):

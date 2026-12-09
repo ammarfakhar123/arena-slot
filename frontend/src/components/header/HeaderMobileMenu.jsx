@@ -11,10 +11,7 @@ export default function HeaderMobileMenu({ isOpen, isAuthenticated, user, portal
           <NavLink to="/deals" onClick={onClose}>Deals &amp; Updates</NavLink>
         )}
         {user?.role !== 'ground_owner' && (
-          <>
-            <NavLink to="/grounds" onClick={onClose}>Explore Grounds</NavLink>
-            <NavLink to="/sports" onClick={onClose}>Sports</NavLink>
-          </>
+          <NavLink to="/grounds" onClick={onClose}>Explore Grounds</NavLink>
         )}
         {isAuthenticated && (
           <>

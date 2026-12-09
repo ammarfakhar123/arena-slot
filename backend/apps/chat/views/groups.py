@@ -5,7 +5,7 @@ from rest_framework.views import APIView
 
 from ..models import CommunityGroup
 from ..serializers import CommunityGroupSerializer, GroupMessageSerializer
-from ..services import ChatService
+from ..services import ChatService, _require_can_chat
 
 
 class CommunityGroupListCreateView(APIView):
@@ -20,6 +20,7 @@ class CommunityGroupListCreateView(APIView):
         )
 
     def post(self, request):
+        _require_can_chat(request.user)
         serializer = CommunityGroupSerializer(data=request.data, context={"request": request})
         serializer.is_valid(raise_exception=True)
         group = serializer.save(creator=request.user)

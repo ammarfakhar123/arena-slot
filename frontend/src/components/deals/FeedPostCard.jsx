@@ -1,14 +1,34 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { MessageCircle, Repeat2, Send, Share2, ThumbsUp, Trash2 } from 'lucide-react';
+import { MessageCircle, Plus, Repeat2, Send, Share2, ThumbsUp, Trash2, UserCheck, UserPlus, X } from 'lucide-react';
 import { formatDateShort } from '../../utils/format';
+import VerifiedBadge from '../ui/VerifiedBadge';
 
-const REACTIONS = [
+// 6 primary quick reactions shown on hover/press (matching Facebook/WhatsApp style)
+const QUICK_REACTIONS = [
   { key: 'like', label: 'Like', emoji: '👍' },
-  { key: 'fire', label: 'Fire', emoji: '🔥' },
-  { key: 'clap', label: 'Clap', emoji: '👏' },
   { key: 'love', label: 'Love', emoji: '❤️' },
+  { key: 'haha', label: 'Haha', emoji: '😂' },
+  { key: 'wow', label: 'Wow', emoji: '😮' },
+  { key: 'sad', label: 'Sad', emoji: '😢' },
+  { key: 'fire', label: 'Fire', emoji: '🔥' },
 ];
+
+// Full WhatsApp-style extended emoji drawer opened via the '+' button
+const WHATSAPP_EMOJIS = [
+  '👍', '❤️', '😂', '😮', '😢', '🙏',
+  '🔥', '👏', '🎉', '🤝', '💯', '🏆',
+  '⚽', '🏏', '🏸', '🥊', '💪', '😎',
+  '😍', '🤩', '🥳', '😭', '😡', '🤯',
+  '🙌', '👀', '🎯', '⚡', '🚀', '🌟',
+];
+
+function resolveReactionDisplay(key) {
+  if (!key) return null;
+  const preset = QUICK_REACTIONS.find((r) => r.key === key);
+  if (preset) return preset;
+  return { key, label: 'Reacted', emoji: key };
+}
 
 function isVideoUrl(url = '') {
   return /\.(mp4|webm|ogg|mov)(\?|$)/i.test(url);
@@ -28,49 +48,78 @@ export default function FeedPostCard({
   onReshare,
   onCopyShare,
   onDelete,
+  onFollowAuthor,
 }) {
   const [commentsOpen, setCommentsOpen] = useState(false);
   const [commentText, setCommentText] = useState('');
   const [pickerOpen, setPickerOpen] = useState(false);
+  const [fullEmojiOpen, setFullEmojiOpen] = useState(false);
+  const closeTimerRef = useRef(null);
+
+  const openTray = () => {
+    if (closeTimerRef.current) clearTimeout(closeTimerRef.current);
+    setPickerOpen(true);
+  };
+
+  const scheduleCloseTray = () => {
+    if (closeTimerRef.current) clearTimeout(closeTimerRef.current);
+    closeTimerRef.current = setTimeout(() => {
+      if (!fullEmojiOpen) setPickerOpen(false);
+    }, 220);
+  };
 
   const resolvedMedia = item.media_file_url || item.media_url;
   const ytEmbed = resolvedMedia ? getYoutubeEmbed(resolvedMedia) : null;
   const isVid = resolvedMedia && (item.post_format === 'reel' || isVideoUrl(resolvedMedia));
 
-  const activeReaction = REACTIONS.find((r) => r.key === item.user_reaction);
-  const activeEmojis = REACTIONS.filter((r) => (item.reaction_counts?.[r.key] || 0) > 0).map((r) => r.emoji);
+  const activeReaction = resolveReactionDisplay(item.user_reaction);
+  const activeEmojis = Object.entries(item.reaction_counts || {})
+    .filter(([, count]) => count > 0)
+    .map(([key]) => resolveReactionDisplay(key)?.emoji)
+    .filter(Boolean);
+
+  const triggerReact = (reactionKey) => {
+    onReact?.(item.id, reactionKey);
+    setPickerOpen(false);
+    setFullEmojiOpen(false);
+  };
 
   return (
     <article className="surface-card" style={{ padding: '1.15rem 1.25rem', display: 'grid', gap: '0.8rem' }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '0.75rem' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: '0.7rem' }}>
-          {item.author_avatar ? (
-            <img
-              src={item.author_avatar}
-              alt={item.author_name}
-              style={{ width: 40, height: 40, borderRadius: '50%', objectFit: 'cover', flexShrink: 0 }}
-            />
-          ) : (
-            <span
-              style={{
-                width: 40,
-                height: 40,
-                borderRadius: '50%',
-                background: item.author_role === 'ground_owner' ? 'var(--brand-lime)' : 'var(--brand-navy)',
-                color: '#ffffff',
-                display: 'grid',
-                placeItems: 'center',
-                fontWeight: 800,
-                fontSize: '0.92rem',
-                flexShrink: 0,
-              }}
-            >
-              {item.author_name?.[0]?.toUpperCase() || 'U'}
-            </span>
-          )}
+          <Link to={`/u/${item.author}`} style={{ display: 'inline-flex', flexShrink: 0 }}>
+            {item.author_avatar ? (
+              <img
+                src={item.author_avatar}
+                alt={item.author_name}
+                style={{ width: 42, height: 42, borderRadius: '50%', objectFit: 'cover', flexShrink: 0, border: '1px solid var(--border-neutral)' }}
+              />
+            ) : (
+              <span
+                style={{
+                  width: 42,
+                  height: 42,
+                  borderRadius: '50%',
+                  background: item.author_role === 'ground_owner' ? 'var(--brand-lime)' : 'var(--brand-navy)',
+                  color: '#ffffff',
+                  display: 'grid',
+                  placeItems: 'center',
+                  fontWeight: 800,
+                  fontSize: '0.92rem',
+                  flexShrink: 0,
+                }}
+              >
+                {item.author_name?.[0]?.toUpperCase() || 'U'}
+              </span>
+            )}
+          </Link>
           <div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem', flexWrap: 'wrap' }}>
-              <strong style={{ color: 'var(--text-primary)' }}>{item.author_name}</strong>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', flexWrap: 'wrap' }}>
+              <Link to={`/u/${item.author}`} style={{ fontWeight: 700, color: 'var(--text-primary)', textDecoration: 'none' }}>
+                {item.author_name}
+              </Link>
+              <VerifiedBadge badge={item.author_badge} size={15} />
               <span
                 style={{
                   fontSize: '0.68rem',
@@ -78,15 +127,72 @@ export default function FeedPostCard({
                   textTransform: 'uppercase',
                   padding: '0.1rem 0.42rem',
                   borderRadius: '5px',
-                  background: item.author_role === 'ground_owner' ? 'var(--brand-lime-soft)' : 'var(--bg-secondary)',
-                  color: 'var(--text-primary)',
+                  background: item.author_is_official
+                    ? '#e0f2fe'
+                    : item.author_role === 'ground_owner'
+                      ? 'var(--brand-lime-soft)'
+                      : 'var(--bg-secondary)',
+                  color: item.author_is_official ? '#0369a1' : 'var(--text-primary)',
                 }}
               >
-                {item.author_role === 'ground_owner' ? 'Ground Owner' : item.author_role}
+                {item.author_is_official ? 'Official' : item.author_role === 'ground_owner' ? 'Ground Owner' : item.author_role}
               </span>
+              {currentUserId && item.author !== currentUserId && onFollowAuthor && (
+                item.author_is_official || item.author_is_mandatory_follow ? (
+                  <span
+                    title="Official ArenaSlot account — always followed"
+                    style={{
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: '0.2rem',
+                      fontSize: '0.73rem',
+                      fontWeight: 700,
+                      color: '#0369a1',
+                      background: '#f0f9ff',
+                      border: '1px solid #bae6fd',
+                      borderRadius: '999px',
+                      padding: '0.1rem 0.5rem',
+                    }}
+                  >
+                    <UserCheck size={12} /> Following
+                  </span>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => onFollowAuthor(item.author)}
+                    style={{
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: '0.22rem',
+                      fontSize: '0.74rem',
+                      fontWeight: 700,
+                      borderRadius: '999px',
+                      padding: '0.12rem 0.58rem',
+                      border: item.author_is_followed ? '1px solid var(--border-neutral)' : '1px solid var(--brand-navy)',
+                      background: item.author_is_followed ? 'var(--bg-secondary)' : 'transparent',
+                      color: item.author_is_followed ? 'var(--text-secondary)' : 'var(--brand-navy)',
+                      cursor: 'pointer',
+                    }}
+                  >
+                    {item.author_is_followed ? (
+                      <>
+                        <UserCheck size={12} /> Following
+                      </>
+                    ) : (
+                      <>
+                        <UserPlus size={12} /> Follow
+                      </>
+                    )}
+                  </button>
+                )
+              )}
               {item.ground_name && (
-                <Link to={`/grounds/${item.ground}`} style={{ fontSize: '0.78rem', fontWeight: 600, color: 'var(--brand-lime)' }}>
+                <Link
+                  to={`/grounds/${item.ground}`}
+                  style={{ fontSize: '0.78rem', fontWeight: 600, color: 'var(--brand-lime)', display: 'inline-flex', alignItems: 'center', gap: '0.25rem' }}
+                >
                   @ {item.ground_name}
+                  <VerifiedBadge badge={item.ground_badge} size={13} />
                 </Link>
               )}
             </div>
@@ -195,10 +301,10 @@ export default function FeedPostCard({
         </div>
       )}
 
-      {/* Facebook-style Compact Stats Row */}
+      {/* Compact Stats Row */}
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '0.78rem', color: 'var(--text-secondary)', paddingTop: '0.15rem' }}>
         <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.3rem' }}>
-          {activeEmojis.length > 0 ? <span>{activeEmojis.join('')}</span> : <ThumbsUp size={13} />}
+          {activeEmojis.length > 0 ? <span style={{ fontSize: '0.95rem' }}>{activeEmojis.slice(0, 6).join(' ')}</span> : <ThumbsUp size={13} />}
           <span>{item.total_reactions || 0}</span>
         </span>
         <span>
@@ -206,7 +312,7 @@ export default function FeedPostCard({
         </span>
       </div>
 
-      {/* Facebook-style 4-Button Action Bar (Like with hover tray, Comment, Reshare, Share) */}
+      {/* Action Bar: Like (with 6 quick emojis + WhatsApp '+' full emoji tray), Comment, Reshare, Share */}
       <div
         style={{
           display: 'grid',
@@ -219,55 +325,135 @@ export default function FeedPostCard({
       >
         <div
           style={{ position: 'relative' }}
-          onMouseEnter={() => setPickerOpen(true)}
-          onMouseLeave={() => setPickerOpen(false)}
+          onMouseEnter={openTray}
+          onMouseLeave={scheduleCloseTray}
         >
-          {pickerOpen && (
+          {(pickerOpen || fullEmojiOpen) && (
             <div
-              className="surface-card"
+              onMouseEnter={openTray}
+              onMouseLeave={scheduleCloseTray}
               style={{
                 position: 'absolute',
                 bottom: '100%',
                 left: 0,
-                marginBottom: 4,
-                padding: '0.3rem 0.45rem',
-                borderRadius: '999px',
-                display: 'flex',
-                gap: '0.25rem',
-                boxShadow: 'var(--shadow-md)',
-                zIndex: 30,
+                paddingBottom: 6, // Seamless hover bridge so moving mouse into tray never closes it
+                zIndex: 40,
               }}
             >
-              {REACTIONS.map((r) => (
-                <button
-                  key={r.key}
-                  type="button"
-                  title={r.label}
-                  onClick={() => {
-                    onReact(item.id, r.key);
-                    setPickerOpen(false);
-                  }}
+              {fullEmojiOpen ? (
+                <div
+                  className="surface-card"
                   style={{
-                    border: 'none',
-                    background: item.user_reaction === r.key ? 'var(--brand-lime-soft)' : 'transparent',
-                    borderRadius: '50%',
-                    width: 32,
-                    height: 32,
-                    fontSize: '1.1rem',
-                    cursor: 'pointer',
+                    width: 280,
+                    padding: '0.6rem',
+                    borderRadius: '14px',
+                    boxShadow: 'var(--shadow-lg)',
                     display: 'grid',
-                    placeItems: 'center',
+                    gap: '0.45rem',
                   }}
                 >
-                  {r.emoji}
-                </button>
-              ))}
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                    <span style={{ fontSize: '0.74rem', fontWeight: 700, color: 'var(--text-secondary)' }}>
+                      Choose Reaction
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setFullEmojiOpen(false);
+                        setPickerOpen(false);
+                      }}
+                      style={{ border: 'none', background: 'transparent', cursor: 'pointer', padding: 2 }}
+                      aria-label="Close emoji picker"
+                    >
+                      <X size={14} />
+                    </button>
+                  </div>
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(6, 1fr)', gap: '0.25rem' }}>
+                    {WHATSAPP_EMOJIS.map((emoji) => (
+                      <button
+                        key={emoji}
+                        type="button"
+                        onClick={() => triggerReact(emoji)}
+                        style={{
+                          border: 'none',
+                          background: item.user_reaction === emoji ? 'var(--brand-lime-soft)' : 'transparent',
+                          borderRadius: '8px',
+                          height: 34,
+                          fontSize: '1.15rem',
+                          cursor: 'pointer',
+                          display: 'grid',
+                          placeItems: 'center',
+                        }}
+                      >
+                        {emoji}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              ) : (
+                <div
+                  className="surface-card"
+                  style={{
+                    padding: '0.32rem 0.45rem',
+                    borderRadius: '999px',
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: '0.2rem',
+                    boxShadow: 'var(--shadow-md)',
+                    whiteSpace: 'nowrap',
+                  }}
+                >
+                  {QUICK_REACTIONS.map((r) => (
+                    <button
+                      key={r.key}
+                      type="button"
+                      title={r.label}
+                      onClick={() => triggerReact(r.key)}
+                      style={{
+                        border: 'none',
+                        background: item.user_reaction === r.key ? 'var(--brand-lime-soft)' : 'transparent',
+                        borderRadius: '50%',
+                        width: 32,
+                        height: 32,
+                        fontSize: '1.12rem',
+                        cursor: 'pointer',
+                        display: 'grid',
+                        placeItems: 'center',
+                      }}
+                    >
+                      {r.emoji}
+                    </button>
+                  ))}
+                  <button
+                    type="button"
+                    title="More Emojis"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setFullEmojiOpen(true);
+                    }}
+                    style={{
+                      border: '1px solid var(--border-neutral)',
+                      background: 'var(--bg-secondary)',
+                      color: 'var(--brand-navy)',
+                      borderRadius: '50%',
+                      width: 30,
+                      height: 30,
+                      cursor: 'pointer',
+                      display: 'grid',
+                      placeItems: 'center',
+                    }}
+                    aria-label="Open full emoji picker"
+                  >
+                    <Plus size={15} />
+                  </button>
+                </div>
+              )}
             </div>
           )}
 
           <button
             type="button"
-            onClick={() => onReact(item.id, item.user_reaction || 'like')}
+            onClick={() => triggerReact(item.user_reaction || 'like')}
             style={{
               width: '100%',
               padding: '0.45rem 0.35rem',
@@ -284,7 +470,7 @@ export default function FeedPostCard({
               gap: '0.35rem',
             }}
           >
-            {activeReaction ? <span>{activeReaction.emoji}</span> : <ThumbsUp size={15} />}
+            {activeReaction ? <span style={{ fontSize: '1rem' }}>{activeReaction.emoji}</span> : <ThumbsUp size={15} />}
             <span>{activeReaction ? activeReaction.label : 'Like'}</span>
           </button>
         </div>
@@ -357,13 +543,16 @@ export default function FeedPostCard({
       {commentsOpen && (
         <div style={{ display: 'grid', gap: '0.6rem', background: 'var(--bg-secondary)', padding: '0.85rem', borderRadius: '10px' }}>
           {(item.comments || []).length === 0 ? (
-            <p style={{ margin: 0, fontSize: '0.8rem', color: 'var(--text-secondary)' }}>No comments yet. Start the conversation!</p>
+            <p style={{ margin: 0, fontSize: '0.8rem', color: 'var(--text-secondary)' }}>No comments yet. Mention someone with @Name to tag them!</p>
           ) : (
             <div style={{ display: 'grid', gap: '0.45rem', maxHeight: 220, overflowY: 'auto' }}>
               {(item.comments || []).map((c) => (
                 <div key={c.id} style={{ background: 'var(--bg-main)', padding: '0.55rem 0.75rem', borderRadius: '8px', fontSize: '0.83rem', border: '1px solid var(--border-neutral)' }}>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', gap: '0.5rem' }}>
-                    <strong style={{ color: 'var(--text-primary)' }}>{c.author_name}</strong>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.5rem' }}>
+                    <Link to={`/u/${c.author}`} style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem', textDecoration: 'none' }}>
+                      <strong style={{ color: 'var(--text-primary)' }}>{c.author_name}</strong>
+                      <VerifiedBadge badge={c.author_badge} size={13} />
+                    </Link>
                     <span style={{ fontSize: '0.72rem', color: 'var(--text-muted)' }}>{formatDateShort(c.created_at)}</span>
                   </div>
                   <p style={{ margin: '0.2rem 0 0', color: 'var(--text-primary)' }}>{c.text}</p>
@@ -384,7 +573,7 @@ export default function FeedPostCard({
               type="text"
               className="form-control"
               style={{ minHeight: 36, fontSize: '0.84rem' }}
-              placeholder="Write a comment..."
+              placeholder="Write a comment or @Name to tag..."
               value={commentText}
               onChange={(e) => setCommentText(e.target.value)}
             />

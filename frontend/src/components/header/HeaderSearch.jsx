@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import { MapPin, Search, User } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { chatApi, groundsApi } from '../../services/arenaApi';
+import VerifiedBadge from '../ui/VerifiedBadge';
 
 export default function GlobalSearchBar() {
   const navigate = useNavigate();
@@ -27,7 +28,7 @@ export default function GlobalSearchBar() {
   const showDropdown = focused && trimmed.length >= 2;
 
   return (
-    <div className="as-desktop-only" style={{ position: 'relative', width: 220, flexShrink: 0 }}>
+    <div className="as-desktop-only" style={{ position: 'relative', width: '100%', maxWidth: 195, minWidth: 130, flexShrink: 1 }}>
       <Search size={14} style={{ position: 'absolute', left: 12, top: 11, color: 'var(--text-muted)', pointerEvents: 'none' }} />
       <input
         type="search"
@@ -85,8 +86,11 @@ export default function GlobalSearchBar() {
                     >
                       <MapPin size={14} color="var(--brand-lime)" />
                       <div style={{ minWidth: 0 }}>
-                        <strong style={{ display: 'block', fontSize: '0.83rem', color: 'var(--brand-navy)' }}>{g.name}</strong>
-                        <span style={{ fontSize: '0.72rem', color: 'var(--text-secondary)' }}>{g.city}</span>
+                        <strong style={{ display: 'inline-flex', alignItems: 'center', gap: '0.3rem', fontSize: '0.83rem', color: 'var(--brand-navy)' }}>
+                          {g.name}
+                          <VerifiedBadge badge={g.verified_badge} size={13} />
+                        </strong>
+                        <span style={{ display: 'block', fontSize: '0.72rem', color: 'var(--text-secondary)' }}>{g.city}</span>
                       </div>
                     </button>
                   ))}
@@ -103,17 +107,18 @@ export default function GlobalSearchBar() {
                       key={`u-${p.id}`}
                       type="button"
                       className="as-dropdown-item"
-                      onMouseDown={async () => {
+                      onMouseDown={() => {
                         setQuery('');
-                        const thread = await chatApi.startThread({ recipient_id: p.id });
-                        navigate('/messages', { state: { threadId: thread.id } });
+                        navigate(`/u/${p.id}`);
                       }}
                     >
                       <User size={14} color="var(--brand-navy)" />
                       <div style={{ minWidth: 0 }}>
-                        <strong style={{ display: 'block', fontSize: '0.83rem', color: 'var(--brand-navy)' }}>{p.name}</strong>
-                        <span style={{ fontSize: '0.72rem', color: 'var(--text-secondary)', textTransform: 'capitalize' }}>
-                          {p.role?.replace('_', ' ')} · Message
+                        <strong style={{ display: 'inline-flex', alignItems: 'center', gap: '0.3rem', fontSize: '0.83rem', color: 'var(--brand-navy)' }}>
+                          {p.name}
+                        </strong>
+                        <span style={{ display: 'block', fontSize: '0.72rem', color: 'var(--text-secondary)', textTransform: 'capitalize' }}>
+                          {p.role?.replace('_', ' ')} · View Profile
                         </span>
                       </div>
                     </button>

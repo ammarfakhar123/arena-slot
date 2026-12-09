@@ -1,9 +1,10 @@
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Check, XCircle } from 'lucide-react';
+import { BadgeCheck, Check, XCircle } from 'lucide-react';
 import { adminApi } from '../../services/arenaApi';
 import { useToast } from '../../context/ToastContext';
 import StatusBadge from '../../components/ui/StatusBadge';
+import VerifiedBadge from '../../components/ui/VerifiedBadge';
 import DataTable from '../../components/ui/DataTable';
 import LoadingSkeleton from '../../components/ui/LoadingSkeleton';
 import AdminRejectGroundModal from './AdminRejectGroundModal';
@@ -30,6 +31,15 @@ export default function AdminGroundsPage() {
       queryClient.invalidateQueries({ queryKey: ['admin-grounds'] });
       queryClient.invalidateQueries({ queryKey: ['admin-overview'] });
       pushToast(`Ground marked as ${res.approval_status}.`, 'success');
+    },
+  });
+
+  const verifyMutation = useMutation({
+    mutationFn: ({ target_id, decision }) =>
+      adminApi.decideVerification({ target_type: 'ground', target_id, decision }),
+    onSuccess: (res) => {
+      queryClient.invalidateQueries({ queryKey: ['admin-grounds'] });
+      pushToast(res.detail || 'Ground badge updated.', 'success');
     },
   });
 
@@ -60,9 +70,36 @@ export default function AdminGroundsPage() {
 
       <DataTable
         columns={[
-          { key: 'name', header: 'Ground', render: (r) => <div><strong>{r.name}</strong><div style={{ fontSize: '0.76rem', color: 'var(--text-secondary)' }}>{r.area}, {r.city}</div></div> },
+          {
+            key: 'name',
+            header: 'Ground',
+            render: (r) => (
+              <div>
+                <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.3rem' }}>
+                  <strong>{r.name}</strong>
+                  <VerifiedBadge badge={r.verified_badge} size={15} />
+                </div>
+                <div style={{ fontSize: '0.76rem', color: 'var(--text-secondary)' }}>
+                  {r.area}, {r.city} · {r.followers_count || 0} followers
+                </div>
+              </div>
+            ),
+          },
           { key: 'owner_name', header: 'Owner', render: (r) => <div><strong>{r.owner_name}</strong><div style={{ fontSize: '0.76rem', color: 'var(--text-secondary)' }}>{r.owner_email}</div></div> },
-          { key: 'venue_type', header: 'Type', render: (r) => <span style={{ textTransform: 'capitalize' }}>{r.venue_type}</span> },
+          {
+            key: 'verification',
+            header: 'Verified Tick',
+            render: (r) => (
+              <div style={{ fontSize: '0.76rem', display: 'grid', gap: '0.2rem' }}>
+                <span style={{ fontWeight: 700, color: r.verified_badge === 'blue' ? '#0284c7' : r.verified_badge === 'grey' ? '#475569' : 'var(--text-secondary)' }}>
+                  {r.verified_badge === 'blue' ? 'Blue Tick' : r.verified_badge === 'grey' ? 'Grey Tick' : 'Unverified'}
+                </span>
+                {r.blue_tick_request_status === 'pending' && (
+                  <span style={{ color: '#0369a1', fontWeight: 700 }}>1k+ Request Pending</span>
+                )}
+              </div>
+            ),
+          },
           { key: 'approval_status', header: 'Approval', render: (r) => <StatusBadge status={r.approval_status} /> },
           {
             key: 'actions',
@@ -88,6 +125,25 @@ export default function AdminGroundsPage() {
                     }}
                   >
                     <XCircle size={13} /> Reject
+                  </button>
+                )}
+                {r.verified_badge !== 'blue' && (
+                  <button
+                    type="button"
+                    className="btn btn-outline btn-sm"
+                    style={{ borderColor: '#38bdf8', color: '#0369a1' }}
+                    onClick={() => verifyMutation.mutate({ target_id: r.id, decision: 'blue_permanent' })}
+                  >
+                    <BadgeCheck size={13} /> {r.blue_tick_request_status === 'pending' ? 'Approve Blue' : 'Grant Blue'}
+                  </button>
+                )}
+                {r.blue_tick_request_status === 'pending' && (
+                  <button
+                    type="button"
+                    className="btn btn-danger btn-sm"
+                    onClick={() => verifyMutation.mutate({ target_id: r.id, decision: 'reject' })}
+                  >
+                    Reject Req
                   </button>
                 )}
               </div>

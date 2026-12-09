@@ -15,6 +15,7 @@ export default function ProfileTabsSection({
   onReshare,
   onCopyShare,
   onDelete,
+  onFollowAuthor,
 }) {
   const tabs = [
     { key: 'posts', label: `Posts (${counts.posts})`, icon: Grid },
@@ -61,6 +62,7 @@ export default function ProfileTabsSection({
               onReshare={onReshare}
               onCopyShare={onCopyShare}
               onDelete={onDelete}
+              onFollowAuthor={onFollowAuthor}
             />
           ))}
         </div>

@@ -88,15 +88,36 @@ class BookingService:
         if player.role != "player":
             raise PermissionDenied("Only Player accounts can create ground bookings.")
 
+        player.refresh_from_db(fields=["is_suspended", "booking_limit"])
+
+        # Free any abandoned holds before checking suspended booking quota
+        SlotService.release_expired_reservations()
+
+        if getattr(player, "is_suspended", False):
+            limit = int(getattr(player, "booking_limit", 1))
+            if limit <= 0:
+                raise PermissionDenied(
+                    "Your account is currently suspended from making new bookings. Submit an appeal from your profile."
+                )
+            active_count = Booking.objects.filter(
+                player=player,
+                status__in=[
+                    Booking.Status.PENDING,
+                    Booking.Status.AWAITING_PAYMENT,
+                    Booking.Status.CONFIRMED,
+                ],
+            ).count()
+            if active_count >= limit:
+                raise PermissionDenied(
+                    f"Suspended accounts are limited to {limit} active booking(s). Complete existing bookings or submit an appeal."
+                )
+
         # Preserve order while removing duplicate slot IDs (dict.fromkeys keeps insertion order)
         target_ids = list(dict.fromkeys(slot_ids or [slot_id]))
         if not target_ids:
             raise ValidationError("Select at least one time slot.")
         if len(target_ids) > 3:
             raise ValidationError("Maximum 3 hours can be booked in a single reservation.")
-
-        # Free any abandoned holds before trying to lock new slots
-        SlotService.release_expired_reservations()
 
         with transaction.atomic():
             # Row-level lock: blocks concurrent booking transactions on these slots until commit

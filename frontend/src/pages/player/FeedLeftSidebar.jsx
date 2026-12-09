@@ -1,7 +1,16 @@
 import { Link } from 'react-router-dom';
-import { CalendarCheck, Compass, Heart, LayoutDashboard, LogOut, MessageSquare, Tag, User } from 'lucide-react';
+import { useQuery } from '@tanstack/react-query';
+import { CalendarCheck, Compass, Heart, LayoutDashboard, LogOut, MessageSquare, ShieldCheck, Tag, User } from 'lucide-react';
+import { authApi } from '../../services/arenaApi';
+import VerifiedBadge from '../../components/ui/VerifiedBadge';
 
 export default function FeedLeftSidebar({ user, isPlayer, portalRoute, onLogout }) {
+  const { data: officialProfile } = useQuery({
+    queryKey: ['official-profile'],
+    queryFn: authApi.getOfficialProfile,
+    staleTime: 60_000,
+  });
+
   const navItems = [
     { to: '/profile', label: 'My Profile & Groups', icon: User },
     { to: '/grounds', label: 'Explore & Book Grounds', icon: Compass },
@@ -44,8 +53,11 @@ export default function FeedLeftSidebar({ user, isPlayer, portalRoute, onLogout 
             </span>
           )}
           <div style={{ minWidth: 0 }}>
-            <strong style={{ display: 'block', color: 'var(--brand-navy)', fontSize: '0.96rem' }}>{user?.name}</strong>
-            <span style={{ fontSize: '0.76rem', color: 'var(--text-secondary)', textTransform: 'capitalize' }}>
+            <strong style={{ display: 'inline-flex', alignItems: 'center', gap: '0.3rem', color: 'var(--brand-navy)', fontSize: '0.96rem' }}>
+              <span>{user?.name}</span>
+              <VerifiedBadge badge={user?.verified_badge} size={14} />
+            </strong>
+            <span style={{ display: 'block', fontSize: '0.76rem', color: 'var(--text-secondary)', textTransform: 'capitalize' }}>
               {user?.role?.replace('_', ' ')} · View Profile →
             </span>
           </div>
@@ -69,6 +81,27 @@ export default function FeedLeftSidebar({ user, isPlayer, portalRoute, onLogout 
             >
               <LayoutDashboard size={16} color="var(--brand-lime)" />
               <span>{user.role === 'ground_owner' ? 'Open Owner Portal' : 'Open Host Portal'}</span>
+            </Link>
+          )}
+
+          {officialProfile?.id && (
+            <Link
+              to={`/u/${officialProfile.id}`}
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: '0.55rem',
+                padding: '0.5rem 0.6rem',
+                borderRadius: '8px',
+                fontSize: '0.85rem',
+                fontWeight: 700,
+                background: '#f0f9ff',
+                color: '#0369a1',
+              }}
+            >
+              <ShieldCheck size={16} color="#0284c7" />
+              <span>ArenaSlot Official</span>
+              <VerifiedBadge badge="blue" size={14} />
             </Link>
           )}
 

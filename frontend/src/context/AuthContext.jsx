@@ -71,6 +71,17 @@ export function AuthProvider({ children }) {
     return updated;
   };
 
+  const refreshUser = async () => {
+    try {
+      const freshUser = await authApi.getMe();
+      setUser(freshUser);
+      localStorage.setItem('arenaslot_user', JSON.stringify(freshUser));
+      return freshUser;
+    } catch {
+      return null;
+    }
+  };
+
   return (
     <AuthContext.Provider
       value={{
@@ -81,6 +92,7 @@ export function AuthProvider({ children }) {
         register,
         logout,
         updateProfile,
+        refreshUser,
       }}
     >
       {children}

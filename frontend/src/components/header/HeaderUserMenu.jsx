@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom';
 import { CalendarCheck, ChevronDown, Heart, LayoutDashboard, LogOut, MessageSquare, User } from 'lucide-react';
+import VerifiedBadge from '../ui/VerifiedBadge';
 
 export default function HeaderUserMenu({ user, portalPath, menuOpen, onToggle, onClose, onLogout }) {
   return (
@@ -20,16 +21,28 @@ export default function HeaderUserMenu({ user, portalPath, menuOpen, onToggle, o
         ) : (
           <span className="as-user-avatar">{user?.name?.[0]?.toUpperCase() || 'U'}</span>
         )}
-        <span className="as-user-name">{user?.name}</span>
+        <span className="as-user-name" style={{ display: 'inline-flex', alignItems: 'center', gap: '0.3rem' }}>
+          <span>{user?.name}</span>
+          <VerifiedBadge badge={user?.verified_badge} size={13} />
+        </span>
         <ChevronDown size={15} />
       </button>
 
       {menuOpen && (
         <div className="as-user-dropdown" role="menu">
           <div className="as-dropdown-meta">
-            <strong>{user?.name}</strong>
+            <strong style={{ display: 'inline-flex', alignItems: 'center', gap: '0.3rem' }}>
+              {user?.name}
+              <VerifiedBadge badge={user?.verified_badge} size={14} />
+            </strong>
             <span>{user?.role?.replace('_', ' ')}</span>
           </div>
+
+          <Link to="/profile" className="as-dropdown-item" onClick={onClose}>
+            <User size={15} />
+            My Profile &amp; Verification
+          </Link>
+
           {user?.role === 'player' ? (
             <>
               <Link to="/player/bookings" className="as-dropdown-item" onClick={onClose}>
@@ -43,10 +56,6 @@ export default function HeaderUserMenu({ user, portalPath, menuOpen, onToggle, o
               <Link to="/player/messages" className="as-dropdown-item" onClick={onClose}>
                 <MessageSquare size={15} />
                 Messages &amp; Coupons
-              </Link>
-              <Link to="/player/profile" className="as-dropdown-item" onClick={onClose}>
-                <User size={15} />
-                Profile Settings
               </Link>
             </>
           ) : (

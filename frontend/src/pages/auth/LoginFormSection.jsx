@@ -1,4 +1,5 @@
-import { LogIn } from 'lucide-react';
+import { useState } from 'react';
+import { Eye, EyeOff, LogIn } from 'lucide-react';
 
 export default function LoginFormSection({
   register,
@@ -7,6 +8,7 @@ export default function LoginFormSection({
   serverError,
   onSubmit,
 }) {
+  const [showPassword, setShowPassword] = useState(false);
   return (
     <>
       <div style={{ marginBottom: '1.5rem' }}>
@@ -50,14 +52,36 @@ export default function LoginFormSection({
 
         <div className="form-group">
           <label htmlFor="login-password" className="form-label">Password</label>
-          <input
-            id="login-password"
-            type="password"
-            autoComplete="current-password"
-            className={`form-control ${errors.password ? 'has-error' : ''}`}
-            placeholder="Enter your password"
-            {...register('password', { required: 'Password is required' })}
-          />
+          <div style={{ position: 'relative' }}>
+            <input
+              id="login-password"
+              type={showPassword ? 'text' : 'password'}
+              autoComplete="current-password"
+              className={`form-control ${errors.password ? 'has-error' : ''}`}
+              style={{ paddingRight: '2.6rem' }}
+              placeholder="Enter your password"
+              {...register('password', { required: 'Password is required' })}
+            />
+            <button
+              type="button"
+              onClick={() => setShowPassword((v) => !v)}
+              aria-label={showPassword ? 'Hide password' : 'Show password'}
+              style={{
+                position: 'absolute',
+                right: 10,
+                top: '50%',
+                transform: 'translateY(-50%)',
+                border: 'none',
+                background: 'transparent',
+                color: 'var(--text-secondary)',
+                cursor: 'pointer',
+                display: 'inline-flex',
+                padding: '0.2rem',
+              }}
+            >
+              {showPassword ? <EyeOff size={17} /> : <Eye size={17} />}
+            </button>
+          </div>
           {errors.password && <span className="form-error">{errors.password.message}</span>}
         </div>
 

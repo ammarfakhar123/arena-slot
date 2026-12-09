@@ -46,5 +46,7 @@ export const followsApi = {
   listFollowedGrounds: () => apiClient.get('/follows/').then((r) => r.data),
   toggleFollow: (groundId) =>
     apiClient.post('/follows/toggle/', { ground_id: groundId }).then((r) => r.data),
+  toggleUserFollow: (userId) =>
+    apiClient.post('/follows/users/toggle/', { user_id: userId }).then((r) => r.data),
   listFollowedFeed: () => apiClient.get('/follows/feed/').then((r) => r.data),
 };

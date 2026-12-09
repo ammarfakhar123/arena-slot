@@ -5,8 +5,8 @@ from django.core.management.base import BaseCommand
 from django.db import transaction
 from django.utils import timezone
 from apps.bookings.models import Booking
-from apps.deals.models import Post
-from apps.follows.models import Follow
+from apps.deals.models import FeedPost, Post
+from apps.follows.models import Follow, UserFollow
 from apps.grounds.models import Ground, GroundImage, GroundSport, Sport
 from apps.hosts.models import HostAssignment
 from apps.payments.models import Payment
@@ -84,8 +84,15 @@ class Command(BaseCommand):
                 "phone": "0333-4190822",
                 "city": "Lahore",
                 "role": User.Role.GROUND_OWNER,
+                "avatar_url_static": "/assets/images/sport-futsal.jpg",
+                "cover_url_static": "/assets/images/hero-stadium-bg.jpg",
+                "verification_tier": User.VerificationTier.GREY,
+                "bio": "Managing floodlit futsal, cricket, and padel arenas in Lahore.",
             },
         )
+        owner1.avatar_url_static = owner1.avatar_url_static or "/assets/images/sport-futsal.jpg"
+        owner1.cover_url_static = owner1.cover_url_static or "/assets/images/hero-stadium-bg.jpg"
+        owner1.verification_tier = User.VerificationTier.GREY
         owner1.set_password(dev_pass)
         owner1.save()
 
@@ -96,10 +103,55 @@ class Command(BaseCommand):
                 "phone": "0345-9120455",
                 "city": "Islamabad",
                 "role": User.Role.GROUND_OWNER,
+                "avatar_url_static": "/assets/images/sport-padel.jpg",
+                "cover_url_static": "/assets/images/complete-bg.jpg",
+                "verification_tier": User.VerificationTier.GREY,
+                "bio": "Multi-sport venue operator across Islamabad, Karachi & Wah Cantt.",
             },
         )
+        owner2.avatar_url_static = owner2.avatar_url_static or "/assets/images/sport-padel.jpg"
+        owner2.cover_url_static = owner2.cover_url_static or "/assets/images/complete-bg.jpg"
+        owner2.verification_tier = User.VerificationTier.GREY
         owner2.set_password(dev_pass)
         owner2.save()
+
+        # Official ArenaSlot Platform Social Account (Instagram-style default followed & blue tick)
+        official_arenaslot, _ = User.objects.get_or_create(
+            email="official@arenaslot.pk",
+            defaults={
+                "name": "ArenaSlot",
+                "phone": "0300-0000001",
+                "city": "Pakistan",
+                "preferred_sport": "All Sports",
+                "role": User.Role.GROUND_OWNER,
+                "is_official": True,
+                "verification_tier": User.VerificationTier.BLUE_PERMANENT,
+                "avatar_url_static": "/arenaslot-logo.png",
+                "cover_url_static": "/assets/images/hero-stadium-bg.jpg",
+                "bio": "Official ArenaSlot Pakistan — Book verified cricket, football, futsal, padel & badminton grounds.",
+            },
+        )
+        official_arenaslot.is_official = True
+        official_arenaslot.verification_tier = User.VerificationTier.BLUE_PERMANENT
+        official_arenaslot.avatar_url_static = "/arenaslot-logo.png"
+        official_arenaslot.cover_url_static = "/assets/images/hero-stadium-bg.jpg"
+        official_arenaslot.set_password(dev_pass)
+        official_arenaslot.save()
+
+        # Give players & hosts default avatars and link mandatory ArenaSlot follow
+        player1.avatar_url_static = player1.avatar_url_static or "/assets/images/sport-cricket.jpg"
+        player1.cover_url_static = player1.cover_url_static or "/assets/images/blog-turf.jpg"
+        player1.save(update_fields=["avatar_url_static", "cover_url_static"])
+        player2.avatar_url_static = player2.avatar_url_static or "/assets/images/sport-badminton.jpg"
+        player2.cover_url_static = player2.cover_url_static or "/assets/images/blog-match.jpg"
+        player2.save(update_fields=["avatar_url_static", "cover_url_static"])
+
+        for u in (player1, player2, owner1, owner2):
+            UserFollow.objects.get_or_create(
+                follower=u,
+                following=official_arenaslot,
+                defaults={"is_mandatory": True},
+            )
 
         host1, _ = User.objects.get_or_create(
             email="host1@arenaslot.pk",
@@ -421,9 +473,9 @@ class Command(BaseCommand):
             g.review_count = 1
             g.save(update_fields=["average_rating", "review_count"])
 
-        # 6. Upcoming TimeSlots (next 5 days for all approved grounds)
+        # 6. Upcoming TimeSlots (next 30 days for all approved grounds, usable across any supported sport)
         hours = [8, 10, 16, 17, 18, 19, 20, 21, 22]
-        for day_offset in range(0, 5):
+        for day_offset in range(0, 30):
             s_date = today + timedelta(days=day_offset)
             for g in approved_grounds:
                 gs = g.ground_sports.first()
@@ -436,7 +488,7 @@ class Command(BaseCommand):
                         slot_status = TimeSlot.Status.BLOCKED
                     slot = TimeSlot.objects.create(
                         ground=g,
-                        sport=gs.sport,
+                        sport=None,
                         slot_date=s_date,
                         start_time=time(h, 0),
                         end_time=time(h + 1, 0),
@@ -560,5 +612,20 @@ class Command(BaseCommand):
             description="All photos and commercial address details have been uploaded. Please review for marketplace listing.",
             status=SupportRequest.Status.OPEN,
         )
+
+        # 9. Official ArenaSlot Community Feed Posts (visible to all users on Feed)
+        if not FeedPost.objects.filter(author=official_arenaslot).exists():
+            FeedPost.objects.create(
+                author=official_arenaslot,
+                post_format=FeedPost.PostFormat.PHOTO,
+                caption="Welcome to ArenaSlot Pakistan! Discover verified cricket, futsal, football, padel, and badminton venues with instant online slot booking.",
+                media_url="/assets/images/hero-stadium-bg.jpg",
+            )
+            FeedPost.objects.create(
+                author=official_arenaslot,
+                post_format=FeedPost.PostFormat.POLL,
+                poll_question="Which sport are you booking this weekend?",
+                poll_options=["Box Cricket", "5v5 Futsal", "Padel Tennis", "Badminton"],
+            )
 
         self.stdout.write(self.style.SUCCESS("ArenaSlot development seed data populated successfully!"))
