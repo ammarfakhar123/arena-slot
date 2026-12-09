@@ -11,6 +11,7 @@ import FloatingChatWidget from './components/chat/FloatingChatWidget';
 
 // Public & Auth Pages
 import HomePage from './pages/home/HomePage';
+import AppDownloadPage from './pages/home/AppDownloadPage';
 import GroundsSearchPage from './pages/book-ground/GroundsSearchPage';
 import GroundDetailsPage from './pages/book-ground/GroundDetailsPage';
 import SportsPage from './pages/book-ground/SportsPage';
@@ -101,6 +102,7 @@ export default function App() {
                 {/* Public Marketplace & Player Routes */}
                 <Route element={<PublicLayout />}>
                   <Route path="/" element={<HomePage />} />
+                  <Route path="/download" element={<AppDownloadPage />} />
                   <Route path="/grounds" element={<GroundsSearchPage />} />
                   <Route path="/grounds/:id" element={<GroundDetailsPage />} />
                   <Route path="/sports" element={<SportsPage />} />

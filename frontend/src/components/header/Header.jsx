@@ -159,7 +159,12 @@ export default function Header() {
                 <Link
                   to={portalPath}
                   className="ds-lime-cta ds-lime-cta--nav as-desktop-only"
-                  style={{ whiteSpace: 'nowrap' }}
+                  style={{
+                    whiteSpace: 'nowrap',
+                    padding: '0.46rem 1.05rem',
+                    gap: '0.45rem',
+                    marginRight: '0.25rem',
+                  }}
                 >
                   <LayoutDashboard size={15} />
                   <span>
