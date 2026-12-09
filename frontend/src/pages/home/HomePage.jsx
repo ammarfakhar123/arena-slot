@@ -14,7 +14,6 @@ import LocationsSection from './LocationsSection';
 import TestimonialsSection from './TestimonialsSection';
 import ReadyToPlaySection from './ReadyToPlaySection';
 import DealsSection from './DealsSection';
-import AppDownloadSection from './AppDownloadSection';
 import PlayerFeedHomePage from '../player/PlayerFeedHomePage';
 
 export default function HomePage() {
@@ -106,7 +105,6 @@ function PublicHomeContent() {
       <TestimonialsSection />
       <ReadyToPlaySection />
       <DealsSection deals={dealsRes?.results || []} />
-      <AppDownloadSection />
     </div>
   );
 }
