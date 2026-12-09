@@ -175,8 +175,11 @@ class FeedPostSerializer(serializers.ModelSerializer):
             media = request.build_absolute_uri(media)
         return {
             "id": orig.id,
+            "author": orig.author_id,
             "author_name": orig.author.name,
             "author_role": orig.author.role,
+            "author_avatar": resolve_user_avatar(orig.author, request),
+            "author_badge": orig.author.get_effective_badge(),
             "ground_name": orig.ground.name if orig.ground else "",
             "post_format": orig.post_format,
             "caption": orig.caption,
@@ -212,6 +215,7 @@ class FeedPostSerializer(serializers.ModelSerializer):
 class FeedStorySerializer(serializers.ModelSerializer):
     author_name = serializers.CharField(source="author.name", read_only=True)
     author_avatar = serializers.SerializerMethodField()
+    author_badge = serializers.SerializerMethodField()
     media_file_url = serializers.SerializerMethodField()
     views_count = serializers.SerializerMethodField()
     likes_count = serializers.SerializerMethodField()
@@ -225,6 +229,7 @@ class FeedStorySerializer(serializers.ModelSerializer):
             "author",
             "author_name",
             "author_avatar",
+            "author_badge",
             "caption",
             "media_url",
             "media_file",
@@ -258,11 +263,10 @@ class FeedStorySerializer(serializers.ModelSerializer):
         return [v.user.name for v in obj.views.select_related("user").order_by("-viewed_at")[:25]]
 
     def get_author_avatar(self, obj):
-        if not obj.author.avatar:
-            return ""
-        request = self.context.get("request")
-        url = obj.author.avatar.url
-        return request.build_absolute_uri(url) if request else url
+        return resolve_user_avatar(obj.author, self.context.get("request"))
+
+    def get_author_badge(self, obj):
+        return obj.author.get_effective_badge()
 
     def get_media_file_url(self, obj):
         if not obj.media_file:

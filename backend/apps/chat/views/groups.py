@@ -49,8 +49,8 @@ class GroupMessageListCreateView(APIView):
     def get(self, request, pk):
         group = get_object_or_404(CommunityGroup, pk=pk)
         msgs = group.messages.select_related("sender").all()[:100]
-        return Response(GroupMessageSerializer(msgs, many=True).data)
+        return Response(GroupMessageSerializer(msgs, many=True, context={"request": request}).data)
 
     def post(self, request, pk):
         msg = ChatService.post_group_message(request.user, pk, request.data.get("text") or "")
-        return Response(GroupMessageSerializer(msg).data, status=status.HTTP_201_CREATED)
+        return Response(GroupMessageSerializer(msg, context={"request": request}).data, status=status.HTTP_201_CREATED)

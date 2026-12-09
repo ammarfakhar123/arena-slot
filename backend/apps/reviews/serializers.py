@@ -1,6 +1,7 @@
 from django.db import transaction
 from django.db.models import Avg, Count
 from rest_framework import serializers
+from apps.accounts.serializers import resolve_user_avatar
 from apps.bookings.models import Booking
 from apps.bookings.services import BookingService
 from .models import Review
@@ -8,6 +9,8 @@ from .models import Review
 
 class ReviewSerializer(serializers.ModelSerializer):
     player_name = serializers.CharField(source="player.name", read_only=True)
+    player_avatar = serializers.SerializerMethodField()
+    player_badge = serializers.SerializerMethodField()
     ground_name = serializers.CharField(source="ground.name", read_only=True)
     booking_reference = serializers.CharField(source="booking.booking_reference", read_only=True)
 
@@ -17,6 +20,8 @@ class ReviewSerializer(serializers.ModelSerializer):
             "id",
             "player",
             "player_name",
+            "player_avatar",
+            "player_badge",
             "ground",
             "ground_name",
             "booking",
@@ -27,6 +32,12 @@ class ReviewSerializer(serializers.ModelSerializer):
             "created_at",
         ]
         read_only_fields = ["id", "player", "ground", "is_seed_data", "created_at"]
+
+    def get_player_avatar(self, obj):
+        return resolve_user_avatar(obj.player, self.context.get("request"))
+
+    def get_player_badge(self, obj):
+        return obj.player.get_effective_badge()
 
 
 class ReviewCreateSerializer(serializers.Serializer):

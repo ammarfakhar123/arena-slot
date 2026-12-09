@@ -228,8 +228,21 @@ export default function FeedPostCard({
             gap: '0.45rem',
           }}
         >
-          <div style={{ fontSize: '0.82rem', fontWeight: 700, color: 'var(--text-primary)' }}>
-            {item.shared_post.author_name}
+          <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', fontSize: '0.82rem', fontWeight: 700, color: 'var(--text-primary)' }}>
+            {item.shared_post.author_avatar && (
+              <img
+                src={item.shared_post.author_avatar}
+                alt={item.shared_post.author_name}
+                style={{ width: 22, height: 22, borderRadius: '50%', objectFit: 'cover', border: '1px solid var(--border-neutral)' }}
+              />
+            )}
+            <Link
+              to={item.shared_post.author ? `/u/${item.shared_post.author}` : '#'}
+              style={{ display: 'inline-flex', alignItems: 'center', gap: '0.28rem', color: 'var(--text-primary)', textDecoration: 'none' }}
+            >
+              <span>{item.shared_post.author_name}</span>
+              <VerifiedBadge badge={item.shared_post.author_badge} size={13} />
+            </Link>
             {item.shared_post.ground_name ? ` · ${item.shared_post.ground_name}` : ''}
           </div>
           {item.shared_post.caption && <p style={{ margin: 0, fontSize: '0.88rem' }}>{item.shared_post.caption}</p>}
@@ -549,7 +562,31 @@ export default function FeedPostCard({
               {(item.comments || []).map((c) => (
                 <div key={c.id} style={{ background: 'var(--bg-main)', padding: '0.55rem 0.75rem', borderRadius: '8px', fontSize: '0.83rem', border: '1px solid var(--border-neutral)' }}>
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.5rem' }}>
-                    <Link to={`/u/${c.author}`} style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem', textDecoration: 'none' }}>
+                    <Link to={`/u/${c.author}`} style={{ display: 'inline-flex', alignItems: 'center', gap: '0.4rem', textDecoration: 'none' }}>
+                      {c.author_avatar ? (
+                        <img
+                          src={c.author_avatar}
+                          alt={c.author_name}
+                          style={{ width: 24, height: 24, borderRadius: '50%', objectFit: 'cover', flexShrink: 0, border: '1px solid var(--border-neutral)' }}
+                        />
+                      ) : (
+                        <span
+                          style={{
+                            width: 24,
+                            height: 24,
+                            borderRadius: '50%',
+                            background: 'var(--brand-navy)',
+                            color: '#ffffff',
+                            display: 'grid',
+                            placeItems: 'center',
+                            fontSize: '0.7rem',
+                            fontWeight: 800,
+                            flexShrink: 0,
+                          }}
+                        >
+                          {c.author_name?.[0]?.toUpperCase() || 'U'}
+                        </span>
+                      )}
                       <strong style={{ color: 'var(--text-primary)' }}>{c.author_name}</strong>
                       <VerifiedBadge badge={c.author_badge} size={13} />
                     </Link>

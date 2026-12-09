@@ -182,6 +182,7 @@ export default function PlayerProfilePage() {
       fd.append('avatar', blob, 'avatar.png');
       await updateProfile(fd);
       queryClient.invalidateQueries({ queryKey: ['community-feed'] });
+      queryClient.invalidateQueries({ queryKey: ['community-stories'] });
       queryClient.invalidateQueries({ queryKey: ['public-profile', targetUserId] });
       setCropSrc('');
       pushToast('Profile picture updated!', 'success');
