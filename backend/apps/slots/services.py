@@ -8,12 +8,23 @@ from apps.grounds.models import GroundSport
 from .models import TimeSlot
 
 
+def _to_local_datetime(slot_date, time_value):
+    """Combine a date + time into a timezone-aware local datetime for accurate comparisons."""
+    naive_dt = datetime.combine(slot_date, time_value)
+    return timezone.make_aware(naive_dt, timezone.get_current_timezone())
+
+
 class SlotService:
     """Shared slot management and pricing resolution for Player, Owner, and Host modules."""
 
     @staticmethod
     def release_expired_reservations(ground=None):
-        """Release slots whose awaiting-payment bookings have expired."""
+        """
+        Free slots locked by abandoned checkout attempts.
+        When a player creates a booking, slots stay RESERVED for 15 minutes until payment.
+        If they never pay, this method marks those expired bookings as EXPIRED and makes
+        both the primary slot and any multi-hour extra_slots AVAILABLE again.
+        """
         from apps.bookings.models import Booking
 
         now = timezone.now()
@@ -25,39 +36,52 @@ class SlotService:
         if ground is not None:
             expired_qs = expired_qs.filter(ground=ground)
 
+        # Collect both primary slot IDs and extra multi-hour slot IDs linked to expired bookings
         primary_ids = list(expired_qs.values_list("slot_id", flat=True))
         extra_ids = list(expired_qs.values_list("extra_slots__id", flat=True))
         slot_ids = [sid for sid in set(primary_ids + extra_ids) if sid is not None]
-        if slot_ids or expired_qs.exists():
-            with transaction.atomic():
-                expired_qs.update(status=Booking.Status.EXPIRED, updated_at=now)
-                if slot_ids:
-                    TimeSlot.objects.filter(
-                        id__in=slot_ids, status=TimeSlot.Status.RESERVED
-                    ).update(status=TimeSlot.Status.AVAILABLE, updated_at=now)
+
+        if not slot_ids and not expired_qs.exists():
+            return
+
+        with transaction.atomic():
+            expired_qs.update(status=Booking.Status.EXPIRED, updated_at=now)
+            if slot_ids:
+                TimeSlot.objects.filter(
+                    id__in=slot_ids, status=TimeSlot.Status.RESERVED
+                ).update(status=TimeSlot.Status.AVAILABLE, updated_at=now)
 
     @staticmethod
     def get_effective_price(slot: TimeSlot, sport_id=None) -> Decimal:
-        """Compute applicable price from backend GroundSport / Admin-approved override."""
+        """
+        Resolve slot price in priority order:
+        1) Slot-specific custom override (e.g. peak night pricing)
+        2) GroundSport effective price for the requested or slot sport
+        3) Fallback to the ground's first configured sport
+        """
         if slot.price_override is not None:
             return slot.price_override
+
         target_sport_id = sport_id or slot.sport_id
         if target_sport_id:
             gs = GroundSport.objects.filter(ground_id=slot.ground_id, sport_id=target_sport_id).first()
             if gs:
                 return gs.effective_price
+
         first_gs = GroundSport.objects.filter(ground_id=slot.ground_id).order_by("id").first()
         return first_gs.effective_price if first_gs else Decimal("0.00")
 
     @staticmethod
     def is_slot_in_past(slot: TimeSlot) -> bool:
         now_local = timezone.localtime(timezone.now())
-        slot_start_naive = datetime.combine(slot.slot_date, slot.start_time)
-        slot_start = timezone.make_aware(slot_start_naive, timezone.get_current_timezone())
-        return slot_start <= now_local
+        return _to_local_datetime(slot.slot_date, slot.start_time) <= now_local
 
     @staticmethod
     def check_overlap(ground_id, slot_date, start_time, end_time, sport_id=None, exclude_slot_id=None):
+        """
+        Two time ranges [A_start, A_end) and [B_start, B_end) overlap if:
+        A_start < B_end AND A_end > B_start.
+        """
         qs = TimeSlot.objects.filter(
             ground_id=ground_id,
             slot_date=slot_date,
@@ -65,6 +89,7 @@ class SlotService:
             end_time__gt=start_time,
         )
         if sport_id:
+            # General slots (sport=None) share the pitch with every sport, so check both
             qs = qs.filter(Q(sport_id=sport_id) | Q(sport__isnull=True))
         if exclude_slot_id:
             qs = qs.exclude(id=exclude_slot_id)

@@ -105,6 +105,7 @@ export default function GroundDetailsPage() {
     onError: (err) => pushToast(extractErrorMessage(err, 'Could not start chat.'), 'error'),
   });
 
+  // Keep selected hours sorted chronologically and capped at 3 hours per booking
   const handleToggleSlot = (slot) => {
     setSelectedSlots((prev) => {
       if (prev.some((s) => s.id === slot.id)) return prev.filter((s) => s.id !== slot.id);
@@ -116,36 +117,33 @@ export default function GroundDetailsPage() {
     });
   };
 
-  const handleToggleFollow = () => {
+  // Shared guard for player-only actions (Follow, Chat, Book)
+  const ensurePlayerReady = (playerOnlyErrorMsg) => {
     if (!isAuthenticated) {
       navigate('/login', { state: { from: `/grounds/${id}` } });
-      return;
+      return false;
     }
-    followMutation.mutate();
+    if (playerOnlyErrorMsg && user?.role !== 'player') {
+      pushToast(playerOnlyErrorMsg, 'error');
+      return false;
+    }
+    return true;
+  };
+
+  const handleToggleFollow = () => {
+    if (ensurePlayerReady()) followMutation.mutate();
   };
 
   const handleStartChat = () => {
-    if (!isAuthenticated) {
-      navigate('/login', { state: { from: `/grounds/${id}` } });
-      return;
+    if (ensurePlayerReady('Negotiation chats can only be started from a Player account.')) {
+      chatMutation.mutate();
     }
-    if (user?.role !== 'player') {
-      pushToast('Negotiation chats can only be started from a Player account.', 'error');
-      return;
-    }
-    chatMutation.mutate();
   };
 
   const handleProceedToBooking = () => {
-    if (!isAuthenticated) {
-      navigate('/login', { state: { from: `/grounds/${id}` } });
-      return;
+    if (ensurePlayerReady('Bookings can only be created from a Player account.') && selectedSlots.length > 0) {
+      bookMutation.mutate();
     }
-    if (user?.role !== 'player') {
-      pushToast('Bookings can only be created from a Player account.', 'error');
-      return;
-    }
-    if (selectedSlots.length > 0) bookMutation.mutate();
   };
 
   const handleShare = () => {

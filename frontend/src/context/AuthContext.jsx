@@ -1,5 +1,6 @@
 import { createContext, useContext, useEffect, useState } from 'react';
 import { authApi } from '../services/arenaApi';
+import { clearStoredSession } from '../utils/format';
 
 const AuthContext = createContext(null);
 
@@ -27,9 +28,7 @@ export function AuthProvider({ children }) {
         localStorage.setItem('arenaslot_user', JSON.stringify(freshUser));
       })
       .catch(() => {
-        localStorage.removeItem('arenaslot_access');
-        localStorage.removeItem('arenaslot_refresh');
-        localStorage.removeItem('arenaslot_user');
+        clearStoredSession();
         setUser(null);
       })
       .finally(() => setLoading(false));
@@ -60,9 +59,7 @@ export function AuthProvider({ children }) {
     } catch {
       // Clear local session regardless of network outcome
     } finally {
-      localStorage.removeItem('arenaslot_access');
-      localStorage.removeItem('arenaslot_refresh');
-      localStorage.removeItem('arenaslot_user');
+      clearStoredSession();
       setUser(null);
     }
   };

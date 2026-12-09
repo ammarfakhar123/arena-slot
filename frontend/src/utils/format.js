@@ -40,6 +40,48 @@ export function getDashboardRouteForRole(role) {
   return '/';
 }
 
+/** Clear saved JWT tokens and user info from localStorage on logout or session expiry. */
+export function clearStoredSession() {
+  localStorage.removeItem('arenaslot_access');
+  localStorage.removeItem('arenaslot_refresh');
+  localStorage.removeItem('arenaslot_user');
+}
+
+/**
+ * Draw an image onto an offscreen canvas with zoom + pan offsets and export a PNG Blob.
+ * Used by both Avatar cropper and Feed post image cropper so canvas math lives in one place.
+ */
+export async function cropImageToBlob(
+  imageSrc,
+  { width = 400, height = 400, zoom = 1, offsetX = 0, offsetY = 0, panRatio = 0.5 } = {}
+) {
+  const img = new Image();
+  img.src = imageSrc;
+  await new Promise((resolve, reject) => {
+    img.onload = resolve;
+    img.onerror = reject;
+  });
+
+  const canvas = document.createElement('canvas');
+  canvas.width = width;
+  canvas.height = height;
+  const ctx = canvas.getContext('2d');
+
+  // Scale image so it covers the target box at zoom=1, then apply user zoom + pan offsets
+  const scale = Math.max(width / img.width, height / img.height) * zoom;
+  const drawW = img.width * scale;
+  const drawH = img.height * scale;
+  const dx = (width - drawW) / 2 + (offsetX / 100) * (width * panRatio);
+  const dy = (height - drawH) / 2 + (offsetY / 100) * (height * panRatio);
+
+  ctx.fillStyle = '#010120';
+  ctx.fillRect(0, 0, width, height);
+  ctx.drawImage(img, dx, dy, drawW, drawH);
+
+  return new Promise((resolve) => canvas.toBlob(resolve, 'image/png', 0.92));
+}
+
+/** Pull the clearest human-readable error message from DRF / Axios error responses. */
 export function extractErrorMessage(err, fallback = 'Something went wrong. Please try again.') {
   const data = err?.response?.data;
   if (!data) return err?.message || fallback;

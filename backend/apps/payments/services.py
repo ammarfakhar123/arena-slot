@@ -28,6 +28,7 @@ class PaymentService:
         if booking.status not in (Booking.Status.PENDING, Booking.Status.AWAITING_PAYMENT):
             raise ValidationError(f"Booking in '{booking.status}' state cannot be paid.")
 
+        # Idempotency guard: if the frontend retried with the same key, return existing payment
         existing_idem = Payment.objects.filter(idempotency_key=idempotency_key).first()
         if existing_idem:
             return existing_idem, existing_idem.provider_response
@@ -52,6 +53,23 @@ class PaymentService:
         payment.save(update_fields=["provider_response", "updated_at"])
         return payment, init_payload
 
+    @staticmethod
+    def _confirm_booking_and_revenue(payment: Payment):
+        """Confirm booking, mark all its slots BOOKED, and record platform/owner revenue split."""
+        booking = Booking.objects.select_for_update().prefetch_related("extra_slots").get(id=payment.booking_id)
+        all_slot_ids = [s.id for s in booking.all_slots()]
+        TimeSlot.objects.select_for_update().filter(id__in=all_slot_ids)
+
+        if booking.status != Booking.Status.CONFIRMED:
+            booking.status = Booking.Status.CONFIRMED
+            booking.expires_at = None
+            booking.save(update_fields=["status", "expires_at", "updated_at"])
+            TimeSlot.objects.filter(id__in=all_slot_ids).update(
+                status=TimeSlot.Status.BOOKED, updated_at=timezone.now()
+            )
+            from apps.revenue.services import RevenueService
+            RevenueService.record_booking_revenue(booking=booking, payment=payment)
+
     @classmethod
     def verify_payment(
         cls,
@@ -61,7 +79,9 @@ class PaymentService:
         verification_token: str = "",
         simulated_outcome: str = "successful",
     ) -> Payment:
+        """Verify payment with gateway adapter and activate the linked Booking or Subscription."""
         with transaction.atomic():
+            # Lock payment row so duplicate verify calls cannot double-confirm or double-count revenue
             payment = (
                 Payment.objects.select_for_update()
                 .select_related("booking", "booking__slot", "subscription")
@@ -95,20 +115,7 @@ class PaymentService:
                 payment.save(update_fields=["status", "verified_at", "provider_response", "updated_at"])
 
                 if payment.payment_type == Payment.PaymentType.BOOKING and payment.booking_id:
-                    booking = Booking.objects.select_for_update().prefetch_related("extra_slots").get(id=payment.booking_id)
-                    all_ids = [s.id for s in booking.all_slots()]
-                    TimeSlot.objects.select_for_update().filter(id__in=all_ids)
-                    if booking.status != Booking.Status.CONFIRMED:
-                        booking.status = Booking.Status.CONFIRMED
-                        booking.expires_at = None
-                        booking.save(update_fields=["status", "expires_at", "updated_at"])
-                        TimeSlot.objects.filter(id__in=all_ids).update(
-                            status=TimeSlot.Status.BOOKED, updated_at=timezone.now()
-                        )
-
-                        from apps.revenue.services import RevenueService
-                        RevenueService.record_booking_revenue(booking=booking, payment=payment)
-
+                    cls._confirm_booking_and_revenue(payment)
                 elif payment.payment_type == Payment.PaymentType.SUBSCRIPTION and payment.subscription_id:
                     from apps.subscriptions.services import SubscriptionService
                     SubscriptionService.activate_subscription(payment.subscription)

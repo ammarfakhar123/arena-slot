@@ -24,7 +24,24 @@ class ChatService:
         return thread
 
     @staticmethod
+    def _notify_chat_recipient(recipient_id, sender, text, is_sender_owner):
+        """Create an in-app bell notification for the other chat participant."""
+        UserNotification.objects.create(
+            recipient_id=recipient_id,
+            actor=sender,
+            notif_type="chat",
+            title=f"New message from {sender.name}",
+            message=text[:200],
+            link="/player/messages" if is_sender_owner else "/owner/messages",
+        )
+
+    @staticmethod
     def start_or_get_conversation(user, *, ground_id=None, recipient_id=None, initial_message=""):
+        """
+        Find an existing conversation or create a new one.
+        - If ground_id is given: starts a Player <-> Ground Owner negotiation thread.
+        - If recipient_id is given: starts a general direct chat between two users.
+        """
         if ground_id:
             ground = get_object_or_404(Ground.objects.select_related("owner"), pk=ground_id)
             if ground.owner_id == user.id:
@@ -38,6 +55,7 @@ class ChatService:
             recipient = get_object_or_404(User, pk=recipient_id, is_active=True)
             if recipient.id == user.id:
                 raise ValidationError("Cannot start a chat with yourself.")
+            # Match existing direct thread regardless of which user initiated it first
             thread = (
                 ChatThread.objects.filter(ground__isnull=True)
                 .filter(Q(player=user, owner=recipient) | Q(player=recipient, owner=user))
@@ -54,26 +72,21 @@ class ChatService:
             thread.save(update_fields=["updated_at"])
         return thread
 
-    @staticmethod
-    def send_thread_message(user, thread, text):
+    @classmethod
+    def send_thread_message(cls, user, thread, text):
         clean_text = (text or "").strip()
         if not clean_text:
             raise ValidationError("Message cannot be empty.")
         msg = ChatMessage.objects.create(thread=thread, sender=user, message=clean_text)
         thread.save(update_fields=["updated_at"])
+
         recipient_id = thread.owner_id if user.id == thread.player_id else thread.player_id
-        UserNotification.objects.create(
-            recipient_id=recipient_id,
-            actor=user,
-            notif_type="chat",
-            title=f"New message from {user.name}",
-            message=clean_text[:200],
-            link="/player/messages" if thread.owner_id == user.id else "/owner/messages",
-        )
+        cls._notify_chat_recipient(recipient_id, user, clean_text, thread.owner_id == user.id)
         return msg
 
     @staticmethod
     def issue_coupon(user, thread, *, discount_type, discount_value, note=""):
+        """Atomically generate a single-use DiscountCoupon and post its code into the chat."""
         if user.id != thread.owner_id:
             raise PermissionDenied("Only the Ground Owner can issue discount coupons.")
         with transaction.atomic():

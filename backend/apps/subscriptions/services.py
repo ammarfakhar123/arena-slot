@@ -78,6 +78,7 @@ class SubscriptionService:
 
     @classmethod
     def start_free_trial(cls, *, user, plan_code: str = "starter_2250"):
+        """Activate a single 30-day free trial per owner/host and expire any older active plans."""
         existing_trial = Subscription.objects.filter(
             user=user, plan_name__icontains="Trial"
         ).exists()
@@ -100,7 +101,9 @@ class SubscriptionService:
 
     @classmethod
     def create_and_initiate(cls, *, user, plan_amount: Decimal, idempotency_key: str, phone: str = ""):
+        """Create a PENDING subscription + Easypaisa payment atomically (idempotent against retries)."""
         plan = cls.get_plan_by_amount(plan_amount)
+        # If the user already submitted this exact request key, return the existing session
         existing_payment = Payment.objects.filter(idempotency_key=idempotency_key).select_related(
             "subscription"
         ).first()

@@ -10,6 +10,10 @@ import ErrorState from '../ui/ErrorState';
 import LoadingSkeleton from '../ui/LoadingSkeleton';
 import Modal from '../ui/Modal';
 
+// Slots locked by an active/confirmed booking cannot be edited, blocked, or deleted
+const isSlotLocked = (slot) => slot.status === 'booked' || slot.status === 'reserved';
+const getSlotHour = (slot) => Number((slot.start_time || '00').slice(0, 2));
+
 export default function PortalSlotManager({ grounds = [], isHost = false }) {
   const { pushToast } = useToast();
   const queryClient = useQueryClient();
@@ -159,6 +163,17 @@ export default function PortalSlotManager({ grounds = [], isHost = false }) {
     onError: (err) => pushToast(extractErrorMessage(err, 'Cannot delete slot.'), 'error'),
   });
 
+  const selectEditableByPeriod = (period) => {
+    const editable = slots.filter((s) => !isSlotLocked(s));
+    if (period === 'day') {
+      setSelectedSlotIds(editable.filter((s) => getSlotHour(s) >= 6 && getSlotHour(s) < 18).map((s) => s.id));
+    } else if (period === 'night') {
+      setSelectedSlotIds(editable.filter((s) => getSlotHour(s) >= 18 || getSlotHour(s) < 6).map((s) => s.id));
+    } else {
+      setSelectedSlotIds(editable.map((s) => s.id));
+    }
+  };
+
   if (!grounds.length) {
     return (
       <EmptyState
@@ -230,43 +245,13 @@ export default function PortalSlotManager({ grounds = [], isHost = false }) {
       {slots.length > 0 && (
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem', alignItems: 'center' }}>
           <span style={{ fontSize: '0.8rem', color: 'var(--text-secondary)', fontWeight: 600 }}>Quick Select for Bulk Price:</span>
-          <button
-            type="button"
-            className="btn btn-outline btn-sm"
-            onClick={() => setSelectedSlotIds(slots.filter((s) => s.status !== 'booked' && s.status !== 'reserved').map((s) => s.id))}
-          >
+          <button type="button" className="btn btn-outline btn-sm" onClick={() => selectEditableByPeriod('all')}>
             <CheckSquare size={13} /> All Editable
           </button>
-          <button
-            type="button"
-            className="btn btn-outline btn-sm"
-            onClick={() =>
-              setSelectedSlotIds(
-                slots
-                  .filter((s) => {
-                    const hr = Number((s.start_time || '00').slice(0, 2));
-                    return hr >= 6 && hr < 18 && s.status !== 'booked' && s.status !== 'reserved';
-                  })
-                  .map((s) => s.id)
-              )
-            }
-          >
+          <button type="button" className="btn btn-outline btn-sm" onClick={() => selectEditableByPeriod('day')}>
             Day (6 AM – 6 PM)
           </button>
-          <button
-            type="button"
-            className="btn btn-outline btn-sm"
-            onClick={() =>
-              setSelectedSlotIds(
-                slots
-                  .filter((s) => {
-                    const hr = Number((s.start_time || '00').slice(0, 2));
-                    return (hr >= 18 || hr < 6) && s.status !== 'booked' && s.status !== 'reserved';
-                  })
-                  .map((s) => s.id)
-              )
-            }
-          >
+          <button type="button" className="btn btn-outline btn-sm" onClick={() => selectEditableByPeriod('night')}>
             Night (6 PM+)
           </button>
           {selectedSlotIds.length > 0 && (
@@ -289,7 +274,7 @@ export default function PortalSlotManager({ grounds = [], isHost = false }) {
       ) : (
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(250px, 1fr))', gap: '0.85rem' }}>
           {slots.map((slot) => {
-            const locked = slot.status === 'booked' || slot.status === 'reserved';
+            const locked = isSlotLocked(slot);
             const checked = selectedSlotIds.includes(slot.id);
             return (
               <div

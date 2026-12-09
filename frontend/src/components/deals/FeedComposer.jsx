@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { BarChart2, Film, Image as ImageIcon, MessageSquareText, Plus, Send, Upload } from 'lucide-react';
 import { chatApi } from '../../services/arenaApi';
+import { cropImageToBlob } from '../../utils/format';
 
 const FORMAT_TABS = [
   { key: 'text', label: 'Text', icon: MessageSquareText },
@@ -94,27 +95,14 @@ export default function FeedComposer({ userRole, availableGrounds = [], isPendin
       if (taggedGroundId) fd.append('ground', taggedGroundId);
 
       if (isImageFile && (zoom !== 1 || offsetX !== 0 || offsetY !== 0)) {
-        const img = new Image();
-        img.src = previewUrl;
-        await new Promise((res, rej) => {
-          img.onload = res;
-          img.onerror = rej;
+        const blob = await cropImageToBlob(previewUrl, {
+          width: 800,
+          height: 600,
+          zoom,
+          offsetX,
+          offsetY,
+          panRatio: 0.45,
         });
-        const w = 800;
-        const h = 600;
-        const canvas = document.createElement('canvas');
-        canvas.width = w;
-        canvas.height = h;
-        const ctx = canvas.getContext('2d');
-        const baseScale = Math.max(w / img.width, h / img.height) * zoom;
-        const drawW = img.width * baseScale;
-        const drawH = img.height * baseScale;
-        const dx = (w - drawW) / 2 + (offsetX / 100) * (w * 0.45);
-        const dy = (h - drawH) / 2 + (offsetY / 100) * (h * 0.45);
-        ctx.fillStyle = '#010120';
-        ctx.fillRect(0, 0, w, h);
-        ctx.drawImage(img, dx, dy, drawW, drawH);
-        const blob = await new Promise((res) => canvas.toBlob(res, 'image/png', 0.92));
         fd.append('media_file', blob, 'post-photo.png');
       } else {
         fd.append('media_file', mediaFile);

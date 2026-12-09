@@ -10,6 +10,11 @@ from apps.slots.services import SlotService
 from .models import Booking
 
 
+def _to_local_datetime(slot_date, time_value):
+    """Combine date and time into timezone-aware local datetime."""
+    return timezone.make_aware(datetime.combine(slot_date, time_value), timezone.get_current_timezone())
+
+
 class SlotConflictError(APIException):
     status_code = 409
     default_detail = "This time slot is no longer available. Please select another slot."
@@ -21,38 +26,80 @@ class BookingService:
 
     @staticmethod
     def sync_completed_bookings(queryset=None):
-        """Transition past confirmed bookings to completed automatically."""
+        """Automatically mark confirmed bookings as 'completed' once their last slot finishes."""
         now_local = timezone.localtime(timezone.now())
         qs = queryset if queryset is not None else Booking.objects.all()
         candidates = qs.filter(status=Booking.Status.CONFIRMED).select_related("slot").prefetch_related("extra_slots")
+
         to_complete = []
-        for b in candidates:
-            last_slot = b.all_slots()[-1]
-            slot_end_naive = datetime.combine(last_slot.slot_date, last_slot.end_time)
-            slot_end = timezone.make_aware(slot_end_naive, timezone.get_current_timezone())
-            if slot_end <= now_local:
-                to_complete.append(b.id)
+        for booking in candidates:
+            last_slot = booking.all_slots()[-1]
+            if _to_local_datetime(last_slot.slot_date, last_slot.end_time) <= now_local:
+                to_complete.append(booking.id)
+
         if to_complete:
             Booking.objects.filter(id__in=to_complete).update(
                 status=Booking.Status.COMPLETED, updated_at=timezone.now()
             )
 
+    @staticmethod
+    def _validate_slots_for_booking(locked_slots):
+        """Verify all requested hours are active, unbooked, and share the same ground & date."""
+        primary_slot = locked_slots[0]
+        ground = primary_slot.ground
+
+        if ground.approval_status != Ground.ApprovalStatus.APPROVED or not ground.is_active:
+            raise ValidationError("This ground is not currently available for booking.")
+
+        for slot in locked_slots:
+            if slot.ground_id != ground.id or slot.slot_date != primary_slot.slot_date:
+                raise ValidationError("All selected hours must belong to the same ground and date.")
+            if SlotService.is_slot_in_past(slot):
+                raise ValidationError("Past time slots cannot be booked.")
+            if slot.status != TimeSlot.Status.AVAILABLE or SlotService.has_active_booking(slot):
+                raise SlotConflictError()
+
+    @staticmethod
+    def _resolve_target_sport(ground, primary_slot, sport_id):
+        """Determine which sport is being booked and verify the ground supports it."""
+        if sport_id:
+            target_sport = get_object_or_404(Sport, id=sport_id)
+        elif primary_slot.sport:
+            target_sport = primary_slot.sport
+        else:
+            first_gs = GroundSport.objects.filter(ground=ground).select_related("sport").first()
+            if not first_gs:
+                raise ValidationError("This ground has no configured sport pricing.")
+            target_sport = first_gs.sport
+
+        if not GroundSport.objects.filter(ground=ground, sport=target_sport).exists():
+            raise ValidationError("Selected sport is not offered at this ground.")
+        return target_sport
+
     @classmethod
     def create_booking(
         cls, *, player, slot_id: int, slot_ids: list[int] | None = None, sport_id: int | None = None
     ) -> Booking:
+        """
+        Reserve 1 to 3 time slots atomically in AWAITING_PAYMENT status.
+        Uses DB row locking (select_for_update) inside transaction.atomic() so two players
+        clicking "Book" at the exact same millisecond cannot reserve the same slot.
+        """
         if player.role != "player":
             raise PermissionDenied("Only Player accounts can create ground bookings.")
 
+        # Preserve order while removing duplicate slot IDs (dict.fromkeys keeps insertion order)
         target_ids = list(dict.fromkeys(slot_ids or [slot_id]))
         if not target_ids:
             raise ValidationError("Select at least one time slot.")
         if len(target_ids) > 3:
             raise ValidationError("Maximum 3 hours can be booked in a single reservation.")
 
+        # Free any abandoned holds before trying to lock new slots
         SlotService.release_expired_reservations()
 
         with transaction.atomic():
+            # Row-level lock: blocks concurrent booking transactions on these slots until commit
             locked_slots = list(
                 TimeSlot.objects.select_for_update()
                 .select_related("ground", "sport")
@@ -62,32 +109,11 @@ class BookingService:
             if len(locked_slots) != len(target_ids):
                 raise ValidationError("One or more selected time slots do not exist.")
 
+            cls._validate_slots_for_booking(locked_slots)
+
             primary_slot = locked_slots[0]
             ground = primary_slot.ground
-            if ground.approval_status != Ground.ApprovalStatus.APPROVED or not ground.is_active:
-                raise ValidationError("This ground is not currently available for booking.")
-
-            for s in locked_slots:
-                if s.ground_id != ground.id or s.slot_date != primary_slot.slot_date:
-                    raise ValidationError("All selected hours must belong to the same ground and date.")
-                if SlotService.is_slot_in_past(s):
-                    raise ValidationError("Past time slots cannot be booked.")
-                if s.status != TimeSlot.Status.AVAILABLE or SlotService.has_active_booking(s):
-                    raise SlotConflictError()
-
-            target_sport = None
-            if sport_id:
-                target_sport = get_object_or_404(Sport, id=sport_id)
-            elif primary_slot.sport:
-                target_sport = primary_slot.sport
-            else:
-                first_gs = GroundSport.objects.filter(ground=ground).select_related("sport").first()
-                if not first_gs:
-                    raise ValidationError("This ground has no configured sport pricing.")
-                target_sport = first_gs.sport
-
-            if not GroundSport.objects.filter(ground=ground, sport=target_sport).exists():
-                raise ValidationError("Selected sport is not offered at this ground.")
+            target_sport = cls._resolve_target_sport(ground, primary_slot, sport_id)
 
             total_amount = sum(
                 SlotService.get_effective_price(s, sport_id=target_sport.id) for s in locked_slots
@@ -105,6 +131,7 @@ class BookingService:
                 total_amount=total_amount,
                 expires_at=expires_at,
             )
+            # Store hours 2 and 3 (if multi-hour booking) in the extra_slots M2M table
             if len(locked_slots) > 1:
                 booking.extra_slots.set(locked_slots[1:])
 
@@ -115,6 +142,10 @@ class BookingService:
 
     @classmethod
     def cancel_booking(cls, *, booking: Booking, actor, reason: str = "") -> Booking:
+        """
+        Cancel a booking, release future slots back to AVAILABLE, and mark successful payments REFUNDED.
+        Players must give at least CANCELLATION_HOURS_BEFORE_SLOT notice for confirmed bookings.
+        """
         from apps.accounts.permissions import user_can_manage_ground
         from apps.payments.models import Payment
 
@@ -130,10 +161,10 @@ class BookingService:
         ):
             raise ValidationError(f"Booking in '{booking.status}' state cannot be cancelled.")
 
+        # Enforce minimum notice window when a player cancels an already-confirmed booking
         if booking.status == Booking.Status.CONFIRMED and is_player_owner and not is_facility_manager:
             min_hours = settings.ARENASLOT_CONFIG["CANCELLATION_HOURS_BEFORE_SLOT"]
-            slot_start_naive = datetime.combine(booking.slot.slot_date, booking.slot.start_time)
-            slot_start = timezone.make_aware(slot_start_naive, timezone.get_current_timezone())
+            slot_start = _to_local_datetime(booking.slot.slot_date, booking.slot.start_time)
             if slot_start - timezone.now() < timedelta(hours=min_hours):
                 raise ValidationError(
                     f"Confirmed bookings can only be cancelled at least {min_hours} hours before start time."
@@ -146,8 +177,7 @@ class BookingService:
                 .prefetch_related("extra_slots")
                 .get(id=booking.id)
             )
-            all_booking_slots = locked_booking.all_slots()
-            slot_ids_to_lock = [s.id for s in all_booking_slots]
+            slot_ids_to_lock = [s.id for s in locked_booking.all_slots()]
             locked_slots = list(TimeSlot.objects.select_for_update().filter(id__in=slot_ids_to_lock))
 
             locked_booking.status = Booking.Status.CANCELLED
