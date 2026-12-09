@@ -17,6 +17,12 @@ class MeView(generics.RetrieveUpdateAPIView):
 
     def perform_update(self, serializer):
         user = serializer.save()
-        # Keep the Official ArenaSlot brand account synced when Admin updates ArenaSlot's profile picture
-        if user.role == User.Role.ADMIN and user.avatar and "avatar" in self.request.FILES:
-            User.objects.filter(is_official=True).exclude(pk=user.pk).update(avatar=user.avatar.name)
+        # Keep the Official ArenaSlot brand account synced when Admin updates ArenaSlot's avatar or cover photo
+        if user.role == User.Role.ADMIN:
+            updates = {}
+            if user.avatar and "avatar" in self.request.FILES:
+                updates["avatar"] = user.avatar.name
+            if user.cover_photo and "cover_photo" in self.request.FILES:
+                updates["cover_photo"] = user.cover_photo.name
+            if updates:
+                User.objects.filter(is_official=True).exclude(pk=user.pk).update(**updates)

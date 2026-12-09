@@ -18,7 +18,7 @@ export default function ProfileBannerSection({
   onOpenConnections,
 }) {
   const coverBg = profileUser?.cover_url
-    ? `url(${profileUser.cover_url}) center/cover no-repeat`
+    ? `url("${profileUser.cover_url}") center/cover no-repeat`
     : 'linear-gradient(135deg, #010120 0%, #101f4b 60%, #4b7200 100%)';
 
   return (

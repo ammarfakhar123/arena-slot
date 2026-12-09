@@ -166,7 +166,8 @@ export default function PlayerProfilePage() {
       const fd = new FormData();
       fd.append('cover_photo', file);
       await updateProfile(fd);
-      queryClient.invalidateQueries({ queryKey: ['public-profile', targetUserId] });
+      queryClient.invalidateQueries({ queryKey: ['public-profile'] });
+      queryClient.invalidateQueries({ queryKey: ['official-profile'] });
       pushToast('Cover photo updated!', 'success');
     } catch (err) {
       pushToast(extractErrorMessage(err, 'Could not upload cover photo.'), 'error');
