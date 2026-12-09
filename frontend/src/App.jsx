@@ -110,14 +110,7 @@ export default function App() {
                   <Route path="/grounds" element={<GroundsSearchPage />} />
                   <Route path="/grounds/:id" element={<GroundDetailsPage />} />
                   <Route path="/sports" element={<SportsPage />} />
-                  <Route
-                    path="/deals"
-                    element={
-                      <ProtectedRoute>
-                        <DealsPage />
-                      </ProtectedRoute>
-                    }
-                  />
+                  <Route path="/deals" element={<DealsPage />} />
                   <Route path="/login" element={<LoginPage />} />
                   <Route path="/register" element={<RegisterPage />} />
 
